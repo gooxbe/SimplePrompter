@@ -83,7 +83,7 @@ details{font-size:14px;color:var(--mute)}summary{cursor:pointer;min-height:32px}
     <div class="row"><label for="lh">Interligne</label><input type="range" id="lh" min="1" max="2" step=".05"><output id="lhO"></output></div>
     <div class="row"><label for="rd">Ligne de lecture</label><input type="range" id="rd" min="10" max="60" step="1"><output id="rdO"></output></div>
     <div class="row" id="spRow"><label for="sp">Vitesse</label><input type="range" id="sp" min="10" max="250" step="5"><output id="spO"></output></div>
-    <div class="row" id="thRow"><label for="th">Seuil du micro</label><input type="range" id="th" min="0.2" max="20" step="0.1"><output id="thO"></output>
+    <div class="row" id="thRow"><label for="th">Seuil du micro</label><input type="range" id="th" min="0.02" max="5" step="0.01"><output id="thO"></output>
       <span></span><div class="meter" aria-hidden="true"><i id="lv"></i></div></div>
     <label class="check" id="thaRow"><input type="checkbox" id="tha"> Seuil du micro automatique</label>
     <label class="check"><input type="checkbox" id="mir"> Texte en miroir (vitre du prompteur)</label>
@@ -125,19 +125,20 @@ details{font-size:14px;color:var(--mute)}summary{cursor:pointer;min-height:32px}
 const $ = id => document.getElementById(id);
 const KEY = 'prompteur-v1';
 const SAMPLE = "Bonjour et bienvenue. Ceci est un texte d'exemple : remplace-le par ton propre script.\n\nEn mode « Suit mes mots », le texte avance au rythme de ta voix. Si tu t'arrêtes, il s'arrête aussi. Si tu sautes une phrase, il te rattrape dès qu'il reconnaît la suite.\n\nPour la vitre du prompteur, coche « Texte en miroir ». Règle les marges pour que le texte reste dans la zone visible de la vitre, et place la ligne de lecture juste devant l'objectif.\n\nBon tournage !";
-const DEF = {txt:SAMPLE, mode:'words', lang:'fr-FR', fs:64, mg:12, lh:1.35, rd:30, sp:60, th:2, tha:true, mir:false, al:'left', ms:'both', mt:0, cdn:true, fsc:true, dbg:true, cont:'auto'};
+const DEF = {txt:SAMPLE, mode:'words', lang:'fr-FR', fs:64, mg:12, lh:1.35, rd:30, sp:60, th:0.2, tha:true, mir:false, al:'left', ms:'both', mt:0, cdn:true, fsc:true, dbg:true, cont:'auto'};
 let S = {...DEF};
 try {
   const saved = JSON.parse(localStorage.getItem(KEY) || '{}');
   Object.assign(S, saved);
   if (saved.ctr === true && !('al' in saved)) S.al = 'center'; // ancienne case « Centrer »
   delete S.ctr;
+  if (S.th > 5) S.th = 0.2;
 } catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const hasMic = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
-const VERSION = '1er déc. — v11';
+const VERSION = '1er déc. — v12';
 const IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 let micOK = false;
 try { navigator.permissions.query({name:'microphone'}).then(p => { micOK = p.state === 'granted'; p.onchange = () => { micOK = p.state === 'granted'; }; }).catch(() => {}); } catch (x) {}
@@ -154,7 +155,7 @@ $('sup').textContent = SR ? "La reconnaissance vocale est disponible dans ce nav
   : "Ce navigateur ne propose pas la reconnaissance vocale. Les modes « volume » et « vitesse constante » restent disponibles.";
 
 // ---- Réglages
-const ranges = {fs:v=>v+' px', mg:v=>v+' %', mt:v=>v+' %', th:v=>(+v).toFixed(1), lh:v=>(+v).toFixed(2), rd:v=>v+' %', sp:v=>v+' px/s', th:v=>v};
+const ranges = {fs:v=>v+' px', mg:v=>v+' %', mt:v=>v+' %', th:v=>(+v).toFixed(2), lh:v=>(+v).toFixed(2), rd:v=>v+' %', sp:v=>v+' px/s', th:v=>v};
 function syncUI(){
   $('txt').value = S.txt; $('mode').value = S.mode; $('lang').value = S.lang;
   for (const k in ranges){ $(k).value = S[k]; $(k+'O').textContent = ranges[k](S[k]); }
@@ -300,7 +301,7 @@ function stopWords(){ listening = false; if (rec) try { rec.stop(); } catch (x) 
 
 // ---- Volume du micro
 let ac = null, stream = null, an = null, buf = null, level = 0, floor = 0;
-const thr = () => S.tha ? Math.max(0.3, floor * 2.2 + 0.4) : S.th;
+const thr = () => S.tha ? Math.max(0.03, floor * 2.5) : S.th;
 function wakeAudio(){ // à appeler pendant un toucher : iPad bloque l'audio sinon
   const C = window.AudioContext || window.webkitAudioContext;
   if (!ac && C) ac = new C();
@@ -339,7 +340,7 @@ function readLevel(){
   let sum = 0; for (const v of buf) sum += v*v;
   level = level*0.7 + Math.sqrt(sum/buf.length)*1000*0.3;
   // bruit de fond : suit vite les baisses, remonte très lentement
-  floor = (!floor || level < floor) ? level : floor + (level - floor) * 0.002;
+  floor = (!floor || level < floor) ? level : floor + (level - floor) * 0.0002;
   return level;
 }
 
@@ -421,7 +422,7 @@ function tick(t){
     if (S.dbg && t - dbgT > 250) {
       dbgT = t; const d = $('dbg'); d.hidden = false;
       d.textContent = 'audio : ' + (ac ? ac.state : 'aucun') + ' · micro : ' + (stream ? stream.getAudioTracks().map(k => k.readyState + (k.muted ? ' (muet)' : '')).join(',') : 'fermé')
-        + '\nniveau : ' + lv.toFixed(1) + ' · bruit de fond : ' + floor.toFixed(1) + ' · seuil : ' + thr().toFixed(1) + (S.tha ? ' (auto)' : '') + '\n' + logs.join('\n');
+        + '\nniveau : ' + lv.toFixed(2) + ' · bruit de fond : ' + floor.toFixed(2) + ' · seuil : ' + thr().toFixed(2) + (S.tha ? ' (auto)' : '') + '\n' + logs.join('\n');
     }
   }
   if (on){
