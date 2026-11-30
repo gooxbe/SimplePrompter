@@ -131,7 +131,8 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch
 
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const hasMic = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
-const VERSION = '1er déc. — v6';
+const VERSION = '1er déc. — v7';
+const IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 let micOK = false;
 try { navigator.permissions.query({name:'microphone'}).then(p => { micOK = p.state === 'granted'; p.onchange = () => { micOK = p.state === 'granted'; }; }).catch(() => {}); } catch (x) {}
 {
@@ -243,8 +244,11 @@ function startWords(){
   if (!SR) { pause(); status('La reconnaissance vocale n\'existe pas dans ce navigateur. Ouvre la page dans Safari, ou utilise « Avance quand je parle ».'); return; }
   stopMic(); // le micro ne peut pas servir à deux choses à la fois sur iPad
   if (!rec){
-    rec = new SR(); rec.continuous = true; rec.interimResults = true;
-    rec.onstart = () => { micOK = true; status('À l\'écoute…'); };
+    // Sur iPad, le mode « continu » de Safari ne renvoie souvent aucun résultat :
+    // on écoute phrase par phrase et on relance l'écoute à chaque fin.
+    rec = new SR(); rec.continuous = !IOS; rec.interimResults = true;
+    rec.onstart = () => { micOK = true; status('À l\'écoute… (parle)'); };
+    rec.onspeechstart = () => status('Parole détectée…');
     rec.onresult = e => {
       let t = '';
       for (let r = Math.max(0, e.results.length - 3); r < e.results.length; r++) t += ' ' + e.results[r][0].transcript;
