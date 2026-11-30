@@ -86,6 +86,7 @@ details{font-size:14px;color:var(--mute)}summary{cursor:pointer;min-height:32px}
       <span></span><div class="meter" aria-hidden="true"><i id="lv"></i></div></div>
     <label class="check"><input type="checkbox" id="mir"> Texte en miroir (vitre du prompteur)</label>
     <label class="check"><input type="checkbox" id="cdn"> Compte à rebours de 3 secondes</label>
+    <label class="check"><input type="checkbox" id="fsc"> Plein écran au lancement</label>
     <p class="note" id="sup"></p>
     <p class="note" id="diag"></p>
     <details><summary>Commandes pendant la lecture</summary>
@@ -106,6 +107,7 @@ details{font-size:14px;color:var(--mute)}summary{cursor:pointer;min-height:32px}
     <button id="bx" aria-label="Quitter">✕</button>
     <button id="bh" aria-label="Revenir au début">⏮</button>
     <button id="bp" aria-label="Pause ou lecture">⏯</button>
+    <button id="bfs" aria-label="Plein écran">⛶</button>
     <button id="bm" aria-label="Moins vite">−</button>
     <button id="bpl" aria-label="Plus vite">+</button>
     <span id="st"></span>
@@ -117,7 +119,7 @@ details{font-size:14px;color:var(--mute)}summary{cursor:pointer;min-height:32px}
 const $ = id => document.getElementById(id);
 const KEY = 'prompteur-v1';
 const SAMPLE = "Bonjour et bienvenue. Ceci est un texte d'exemple : remplace-le par ton propre script.\n\nEn mode « Suit mes mots », le texte avance au rythme de ta voix. Si tu t'arrêtes, il s'arrête aussi. Si tu sautes une phrase, il te rattrape dès qu'il reconnaît la suite.\n\nPour la vitre du prompteur, coche « Texte en miroir ». Règle les marges pour que le texte reste dans la zone visible de la vitre, et place la ligne de lecture juste devant l'objectif.\n\nBon tournage !";
-const DEF = {txt:SAMPLE, mode:'words', lang:'fr-FR', fs:64, mg:12, lh:1.35, rd:30, sp:60, th:8, mir:false, al:'left', ms:'both', mt:0, cdn:true};
+const DEF = {txt:SAMPLE, mode:'words', lang:'fr-FR', fs:64, mg:12, lh:1.35, rd:30, sp:60, th:8, mir:false, al:'left', ms:'both', mt:0, cdn:true, fsc:true};
 let S = {...DEF};
 try {
   const saved = JSON.parse(localStorage.getItem(KEY) || '{}');
@@ -129,7 +131,9 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch
 
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const hasMic = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
-const VERSION = '1er déc. — v5';
+const VERSION = '1er déc. — v6';
+let micOK = false;
+try { navigator.permissions.query({name:'microphone'}).then(p => { micOK = p.state === 'granted'; p.onchange = () => { micOK = p.state === 'granted'; }; }).catch(() => {}); } catch (x) {}
 {
   const ua = navigator.userAgent;
   const nav = /CriOS/.test(ua) ? 'Chrome iOS' : /FxiOS/.test(ua) ? 'Firefox iOS' : /EdgiOS/.test(ua) ? 'Edge iOS'
@@ -147,7 +151,7 @@ const ranges = {fs:v=>v+' px', mg:v=>v+' %', mt:v=>v+' %', lh:v=>(+v).toFixed(2)
 function syncUI(){
   $('txt').value = S.txt; $('mode').value = S.mode; $('lang').value = S.lang;
   for (const k in ranges){ $(k).value = S[k]; $(k+'O').textContent = ranges[k](S[k]); }
-  $('mir').checked = S.mir; $('cdn').checked = S.cdn; $('al').value = S.al; $('ms').value = S.ms;
+  $('mir').checked = S.mir; $('cdn').checked = S.cdn; $('fsc').checked = S.fsc; $('al').value = S.al; $('ms').value = S.ms;
   showRows(); count();
 }
 function showRows(){
@@ -164,7 +168,7 @@ $('mode').addEventListener('change', e => { S.mode = e.target.value; showRows();
 $('lang').addEventListener('change', e => { S.lang = e.target.value; save(); });
 for (const k in ranges) $(k).addEventListener('input', e => { S[k] = +e.target.value; $(k+'O').textContent = ranges[k](S[k]); save(); if (on) layout(); });
 for (const k of ['al','ms']) $(k).addEventListener('change', e => { S[k] = e.target.value; save(); if (on) layout(); });
-for (const k of ['mir','cdn']) $(k).addEventListener('change', e => { S[k] = e.target.checked; save(); if (on) layout(); });
+for (const k of ['mir','cdn','fsc']) $(k).addEventListener('change', e => { S[k] = e.target.checked; save(); if (on) layout(); });
 
 // ---- Texte
 const norm = w => w.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]/g,'');
@@ -240,7 +244,7 @@ function startWords(){
   stopMic(); // le micro ne peut pas servir à deux choses à la fois sur iPad
   if (!rec){
     rec = new SR(); rec.continuous = true; rec.interimResults = true;
-    rec.onstart = () => status('À l\'écoute…');
+    rec.onstart = () => { micOK = true; status('À l\'écoute…'); };
     rec.onresult = e => {
       let t = '';
       for (let r = Math.max(0, e.results.length - 3); r < e.results.length; r++) t += ' ' + e.results[r][0].transcript;
@@ -282,6 +286,7 @@ async function startMic(){
   if (!ac) { status('Audio indisponible'); return false; }
   try {
     stream = await navigator.mediaDevices.getUserMedia({audio:true});
+    micOK = true;
     if (ac.state !== 'running') await ac.resume().catch(() => {});
     an = ac.createAnalyser(); an.fftSize = 1024; buf = new Float32Array(an.fftSize);
     ac.createMediaStreamSource(stream).connect(an);
@@ -329,8 +334,10 @@ async function launch(){
   build(); $('pr').hidden = false; on = true; pos = 0;
   layout(); $('sc').scrollTop = 0; y = 0; setPos(0); status('');
   $('vm').hidden = S.mode !== 'volume';
-  const el = document.documentElement;
-  try { const r = (el.requestFullscreen || el.webkitRequestFullscreen).call(el); if (r && r.catch) r.catch(() => {}); } catch (x) {}
+  // Le plein écran cache la demande d'accès au micro de Safari : on ne l'active que si l'accès est déjà accordé.
+  const needsMic = S.mode !== 'auto';
+  if (S.fsc && (!needsMic || micOK)) fullscreen(true);
+  else if (S.fsc) setTimeout(() => { if (on && !micOK && !document.fullscreenElement) status('Autorise le micro si Safari le demande, puis touche ⛶ pour le plein écran.'); }, 1500);
   // Démarrer le micro tout de suite, pendant le toucher sur « Lancer »
   if (S.mode === 'words') { armed = !S.cdn; startWords(); }
   else if (S.mode === 'volume') startMic();
@@ -343,9 +350,19 @@ async function launch(){
   if (S.mode === 'words' && !listening) { status('Touche l\'écran pour démarrer l\'écoute'); hud(true); return; }
   play();
 }
+function fullscreen(want){
+  const el = document.documentElement;
+  const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
+  try {
+    let r;
+    if (want && !isFs) r = (el.requestFullscreen || el.webkitRequestFullscreen).call(el);
+    else if (!want && isFs) r = (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    if (r && r.catch) r.catch(() => {});
+  } catch (x) {}
+}
 function quit(){
   pause(); stopMic(); on = false; $('pr').hidden = true;
-  try { if (document.fullscreenElement) document.exitFullscreen(); } catch (x) {}
+  fullscreen(false);
   try { if (lock) lock.release(); } catch (x) {}
 }
 function nudge(dir){
@@ -379,6 +396,7 @@ requestAnimationFrame(tick);
 $('go').addEventListener('click', launch);
 $('bx').addEventListener('click', quit);
 $('qx').addEventListener('click', quit);
+$('bfs').addEventListener('click', () => fullscreen(!(document.fullscreenElement || document.webkitFullscreenElement)));
 let wasHidden = false;
 $('pr').addEventListener('pointerdown', e => { if (ac) wakeAudio(); if (e.target.closest('#hud,#qx')) return; wasHidden = $('hud').classList.contains('off'); hud(true); });
 $('bp').addEventListener('click', toggle);
