@@ -54,6 +54,7 @@ details{font-size:14px;color:var(--mute)}summary{cursor:pointer;min-height:32px}
 #hud.off{opacity:0;pointer-events:none}
 #st{align-self:center;font-size:14px;color:#cfcfd6;padding:0 6px;white-space:nowrap}
 #qx{position:absolute;top:12px;left:12px;z-index:2;background:rgba(30,30,34,.7);border-color:#3a3a42;color:#fff;font-weight:700}
+#vm{position:absolute;top:22px;left:50%;transform:translateX(-50%);width:160px;height:8px;border-radius:4px;background:#333;overflow:hidden;pointer-events:none}#vm i{display:block;height:100%;width:0;background:#4c4}#vm i.lo{background:#666}
 #cd{position:absolute;inset:0;display:grid;place-items:center;font-size:30vh;font-weight:700;pointer-events:none}
 @media (prefers-reduced-motion:reduce){.w,#hud{transition:none}}
 </style>
@@ -93,6 +94,7 @@ details{font-size:14px;color:var(--mute)}summary{cursor:pointer;min-height:32px}
   <div id="sc"><div id="tx"></div></div>
   <div id="mk"></div>
   <div id="cd"></div>
+  <div id="vm" hidden><i id="vmi"></i></div>
   <button id="qx">✕ Fermer</button>
   <div id="hud">
     <button id="bx" aria-label="Quitter">✕</button>
@@ -206,41 +208,65 @@ function match(spoken){
   }
   if (best >= 0) setPos(best + 1);
 }
-let rec = null, listening = false;
+let rec = null, listening = false, armed = true;
+// iPad : la reconnaissance doit démarrer pendant un toucher de l'utilisateur.
 function startWords(){
-  if (!SR) { status('Reconnaissance vocale indisponible'); return; }
+  if (!SR) { status('Reconnaissance vocale indisponible dans ce navigateur'); return; }
+  stopMic(); // le micro ne peut pas servir à deux choses à la fois sur iPad
   if (!rec){
     rec = new SR(); rec.continuous = true; rec.interimResults = true;
+    rec.onstart = () => status('À l\'écoute…');
     rec.onresult = e => {
       let t = '';
       for (let r = Math.max(0, e.results.length - 3); r < e.results.length; r++) t += ' ' + e.results[r][0].transcript;
+      const raw = t.trim().split(/\s+/);
+      status('Entendu : « ' + raw.slice(-4).join(' ') + ' »');
+      if (!armed) return;
       const spoken = t.split(/[\s'’]+/).map(norm).filter(Boolean).slice(-8);
       if (spoken.length) match(spoken);
     };
     rec.onerror = e => {
-      if (e.error === 'not-allowed' || e.error === 'service-not-allowed'){ pause(); status('Micro refusé : essaie « Vitesse constante » ou la version hébergée'); }
+      if (e.error === 'no-speech' || e.error === 'aborted') return;
+      listening = false; pause();
+      status(e.error === 'not-allowed' || e.error === 'service-not-allowed'
+        ? 'Micro ou dictée refusés (Réglages > Safari > Micro, et Réglages > Général > Clavier > Dictée)'
+        : 'Erreur de reconnaissance : ' + e.error + ' — touche l\'écran pour réessayer');
     };
-    rec.onend = () => { if (listening) setTimeout(() => { try { rec.start(); } catch (x) {} }, 200); };
+    rec.onend = () => {
+      if (!listening) return;
+      try { rec.start(); }
+      catch (x) { listening = false; pause(); status('Écoute interrompue — touche l\'écran pour reprendre'); }
+    };
   }
   rec.lang = S.lang; listening = true;
   try { rec.start(); } catch (x) {}
-  status('À l\'écoute');
 }
 function stopWords(){ listening = false; if (rec) try { rec.stop(); } catch (x) {} }
 
 // ---- Volume du micro
-let an = null, buf = null, level = 0;
+let ac = null, stream = null, an = null, buf = null, level = 0;
+function wakeAudio(){ // à appeler pendant un toucher : iPad bloque l'audio sinon
+  const C = window.AudioContext || window.webkitAudioContext;
+  if (!ac && C) ac = new C();
+  if (ac && ac.state !== 'running') ac.resume().catch(() => {});
+}
 async function startMic(){
   if (an) return true;
   if (!hasMic) { status('Micro indisponible'); return false; }
+  wakeAudio();
+  if (!ac) { status('Audio indisponible'); return false; }
   try {
-    const st = await navigator.mediaDevices.getUserMedia({audio:true});
-    const ac = new (window.AudioContext || window.webkitAudioContext)();
-    await ac.resume();
+    stream = await navigator.mediaDevices.getUserMedia({audio:true});
+    if (ac.state !== 'running') await ac.resume().catch(() => {});
     an = ac.createAnalyser(); an.fftSize = 1024; buf = new Float32Array(an.fftSize);
-    ac.createMediaStreamSource(st).connect(an);
+    ac.createMediaStreamSource(stream).connect(an);
     return true;
   } catch (x) { status('Micro refusé ou indisponible ici'); return false; }
+}
+function stopMic(){
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  stream = null; an = null; level = 0;
+  if (ac) { ac.close().catch(() => {}); ac = null; }
 }
 function readLevel(){
   if (!an) return 0;
@@ -258,35 +284,42 @@ function hud(show){
   clearTimeout(hudT);
   if (show && playing) hudT = setTimeout(() => $('hud').classList.add('off'), 2500);
 }
-async function play(){
+function play(){ // appelé directement par un toucher : rien d'attendu avant de démarrer le micro
   if (playing) return;
   playing = true; hud(true);
-  if (S.mode === 'words') startWords();
-  else if (S.mode === 'volume') { status('Parle pour avancer'); if (!await startMic()) { pause(); status('Micro refusé : essaie « Vitesse constante » ou la version hébergée'); } }
+  if (S.mode === 'words') { if (!listening) startWords(); }
+  else if (S.mode === 'volume') {
+    status('Parle pour avancer');
+    startMic().then(ok => { if (!ok) pause(); });
+  }
   else status(S.sp + ' px/s');
 }
 function pause(){
-  playing = false; stopWords(); status('En pause'); hud(true);
+  playing = false; stopWords(); if (!$('st').textContent.startsWith('Erreur') && !$('st').textContent.startsWith('Micro')) status('En pause'); hud(true);
 }
 const toggle = () => playing ? pause() : play();
 
 async function launch(){
   if (!S.txt.trim()) { $('txt').focus(); return; }
   build(); $('pr').hidden = false; on = true; pos = 0;
-  layout(); $('sc').scrollTop = 0; y = 0; setPos(0);
+  layout(); $('sc').scrollTop = 0; y = 0; setPos(0); status('');
+  $('vm').hidden = S.mode !== 'volume';
   const el = document.documentElement;
   try { const r = (el.requestFullscreen || el.webkitRequestFullscreen).call(el); if (r && r.catch) r.catch(() => {}); } catch (x) {}
+  // Démarrer le micro tout de suite, pendant le toucher sur « Lancer »
+  if (S.mode === 'words') { armed = !S.cdn; startWords(); }
+  else if (S.mode === 'volume') startMic();
   try { lock = await navigator.wakeLock.request('screen'); } catch (x) {}
-  if (S.mode === 'volume') await startMic();
   if (S.cdn){
-    status('Prêt');
     for (const n of [3,2,1]) { $('cd').textContent = n; await new Promise(r => setTimeout(r, 800)); if (!on) return; }
     $('cd').textContent = '';
   }
+  armed = true;
+  if (S.mode === 'words' && !listening) { status('Touche l\'écran pour démarrer l\'écoute'); hud(true); return; }
   play();
 }
 function quit(){
-  pause(); on = false; $('pr').hidden = true;
+  pause(); stopMic(); on = false; $('pr').hidden = true;
   try { if (document.fullscreenElement) document.exitFullscreen(); } catch (x) {}
   try { if (lock) lock.release(); } catch (x) {}
 }
@@ -304,6 +337,7 @@ function tick(t){
   const dt = last ? Math.min(0.1, (t - last)/1000) : 0; last = t;
   const lv = readLevel();
   $('lv').style.width = Math.min(100, lv/40*100) + '%';
+  if (on && S.mode === 'volume') { const v = $('vmi'); v.style.width = Math.min(100, lv/40*100) + '%'; v.classList.toggle('lo', lv <= S.th); }
   if (on){
     // Safari iPad arrondit scrollTop au pixel : à 120 Hz, un petit pas par image était perdu.
     // On garde donc la position exacte dans y, et on la resynchronise si l'utilisateur fait défiler au doigt.
@@ -321,7 +355,7 @@ $('go').addEventListener('click', launch);
 $('bx').addEventListener('click', quit);
 $('qx').addEventListener('click', quit);
 let wasHidden = false;
-$('pr').addEventListener('pointerdown', e => { if (e.target.closest('#hud,#qx')) return; wasHidden = $('hud').classList.contains('off'); hud(true); });
+$('pr').addEventListener('pointerdown', e => { if (ac) wakeAudio(); if (e.target.closest('#hud,#qx')) return; wasHidden = $('hud').classList.contains('off'); hud(true); });
 $('bp').addEventListener('click', toggle);
 $('bh').addEventListener('click', () => { $('sc').scrollTop = 0; y = 0; setPos(0); W.forEach(w => w.el.classList.remove('r')); });
 $('bm').addEventListener('click', () => speed(-10));
