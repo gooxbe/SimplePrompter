@@ -136,7 +136,7 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch
 
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const hasMic = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
-const VERSION = '1er déc. — v9';
+const VERSION = '1er déc. — v10';
 const IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 let micOK = false;
 try { navigator.permissions.query({name:'microphone'}).then(p => { micOK = p.state === 'granted'; p.onchange = () => { micOK = p.state === 'granted'; }; }).catch(() => {}); } catch (x) {}
@@ -308,7 +308,9 @@ async function startMic(){
   wakeAudio();
   if (!ac) { status('Audio indisponible'); return false; }
   try {
-    stream = await navigator.mediaDevices.getUserMedia({audio:true});
+    // Sans traitement de la voix (annulation d'écho, etc.) : sur certains iPad, ce traitement ne renvoie que du silence.
+    try { stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false, noiseSuppression:false, autoGainControl:false}}); log('micro brut (sans traitement)'); }
+    catch (x) { stream = await navigator.mediaDevices.getUserMedia({audio:true}); log('micro standard'); }
     micOK = true;
     if (ac.state !== 'running') await ac.resume().catch(() => {});
     an = ac.createAnalyser(); an.fftSize = 1024; buf = new Float32Array(an.fftSize);
