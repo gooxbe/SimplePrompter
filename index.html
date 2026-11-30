@@ -136,7 +136,7 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch
 
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const hasMic = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
-const VERSION = '1er déc. — v8';
+const VERSION = '1er déc. — v9';
 const IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 let micOK = false;
 try { navigator.permissions.query({name:'microphone'}).then(p => { micOK = p.state === 'granted'; p.onchange = () => { micOK = p.state === 'granted'; }; }).catch(() => {}); } catch (x) {}
@@ -300,7 +300,7 @@ let ac = null, stream = null, an = null, buf = null, level = 0;
 function wakeAudio(){ // à appeler pendant un toucher : iPad bloque l'audio sinon
   const C = window.AudioContext || window.webkitAudioContext;
   if (!ac && C) ac = new C();
-  if (ac && ac.state !== 'running') ac.resume().catch(() => {});
+  if (ac && ac.state !== 'running') ac.resume().then(() => log('audio : ' + ac.state)).catch(e => log('audio refusé : ' + e.name));
 }
 async function startMic(){
   if (an) return true;
@@ -313,6 +313,12 @@ async function startMic(){
     if (ac.state !== 'running') await ac.resume().catch(() => {});
     an = ac.createAnalyser(); an.fftSize = 1024; buf = new Float32Array(an.fftSize);
     ac.createMediaStreamSource(stream).connect(an);
+    // Safari ne fait circuler le son que si la chaîne aboutit aux haut-parleurs : on y branche un volume à zéro.
+    const mute = ac.createGain(); mute.gain.value = 0;
+    an.connect(mute); mute.connect(ac.destination);
+    ac.onstatechange = () => log('audio : ' + ac.state);
+    log('micro ouvert · audio : ' + ac.state);
+    if (ac.state !== 'running') status('Touche l\'écran pour activer le micro');
     return true;
   } catch (x) { status('Micro refusé ou indisponible ici'); return false; }
 }
@@ -330,7 +336,7 @@ function readLevel(){
 }
 
 // ---- Lecture
-let on = false, playing = false, last = 0, lock = null, hudT = 0, y = 0;
+let on = false, playing = false, last = 0, lock = null, hudT = 0, y = 0, dbgT = 0;
 const status = t => { $('st').textContent = t; };
 function hud(show){
   $('hud').classList.toggle('off', !show);
@@ -402,7 +408,14 @@ function tick(t){
   const dt = last ? Math.min(0.1, (t - last)/1000) : 0; last = t;
   const lv = readLevel();
   $('lv').style.width = Math.min(100, lv/40*100) + '%';
-  if (on && S.mode === 'volume') { const v = $('vmi'); v.style.width = Math.min(100, lv/40*100) + '%'; v.classList.toggle('lo', lv <= S.th); }
+  if (on && S.mode === 'volume') {
+    const v = $('vmi'); v.style.width = Math.min(100, lv/40*100) + '%'; v.classList.toggle('lo', lv <= S.th);
+    if (S.dbg && t - dbgT > 250) {
+      dbgT = t; const d = $('dbg'); d.hidden = false;
+      d.textContent = 'audio : ' + (ac ? ac.state : 'aucun') + ' · micro : ' + (stream ? stream.getAudioTracks().map(k => k.readyState + (k.muted ? ' (muet)' : '')).join(',') : 'fermé')
+        + '\nniveau : ' + lv.toFixed(1) + ' / seuil ' + S.th + '\n' + logs.join('\n');
+    }
+  }
   if (on){
     // Safari iPad arrondit scrollTop au pixel : à 120 Hz, un petit pas par image était perdu.
     // On garde donc la position exacte dans y, et on la resynchronise si l'utilisateur fait défiler au doigt.
