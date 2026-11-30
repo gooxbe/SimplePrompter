@@ -73,18 +73,23 @@ details{font-size:14px;color:var(--mute)}summary{cursor:pointer;min-height:32px}
     <div class="row" id="langRow"><label for="lang">Langue</label>
       <select id="lang"><option value="fr-FR">Français</option><option value="fr-BE">Français (Belgique)</option><option value="nl-BE">Nederlands (België)</option><option value="nl-NL">Nederlands</option><option value="en-GB">English (UK)</option><option value="en-US">English (US)</option><option value="de-DE">Deutsch</option></select></div>
     <div class="row"><label for="fs">Taille du texte</label><input type="range" id="fs" min="24" max="140" step="2"><output id="fsO"></output></div>
-    <div class="row"><label for="mg">Marges</label><input type="range" id="mg" min="0" max="35" step="1"><output id="mgO"></output></div>
+    <div class="row"><label for="al">Alignement</label>
+      <select id="al"><option value="left">À gauche</option><option value="center">Centré</option><option value="right">À droite</option></select></div>
+    <div class="row"><label for="mg">Marges</label><input type="range" id="mg" min="0" max="45" step="1"><output id="mgO"></output></div>
+    <div class="row"><label for="ms">Côté des marges</label>
+      <select id="ms"><option value="both">Des deux côtés</option><option value="left">À gauche seulement</option><option value="right">À droite seulement</option></select></div>
+    <div class="row"><label for="mt">Marge en haut</label><input type="range" id="mt" min="0" max="50" step="1"><output id="mtO"></output></div>
     <div class="row"><label for="lh">Interligne</label><input type="range" id="lh" min="1" max="2" step=".05"><output id="lhO"></output></div>
     <div class="row"><label for="rd">Ligne de lecture</label><input type="range" id="rd" min="10" max="60" step="1"><output id="rdO"></output></div>
     <div class="row" id="spRow"><label for="sp">Vitesse</label><input type="range" id="sp" min="10" max="250" step="5"><output id="spO"></output></div>
     <div class="row" id="thRow"><label for="th">Seuil du micro</label><input type="range" id="th" min="1" max="40" step="1"><output id="thO"></output>
       <span></span><div class="meter" aria-hidden="true"><i id="lv"></i></div></div>
     <label class="check"><input type="checkbox" id="mir"> Texte en miroir (vitre du prompteur)</label>
-    <label class="check"><input type="checkbox" id="ctr"> Centrer le texte</label>
     <label class="check"><input type="checkbox" id="cdn"> Compte à rebours de 3 secondes</label>
     <p class="note" id="sup"></p>
     <details><summary>Commandes pendant la lecture</summary>
       <p>Bouton « ✕ Fermer » en haut à gauche : retour à l'édition. Toucher l'écran : affiche les boutons ; toucher encore : pause / reprise. En mode « Suit mes mots », toucher un mot repart de ce mot.<br>
+      Avec le miroir, gauche et droite s'entendent tels que tu les lis dans la vitre.<br>
       Clavier ou télécommande : Espace = pause, flèches haut/bas ou Page préc./suiv. = reculer/avancer, flèches gauche/droite = vitesse, Échap = quitter.</p>
     </details>
   </section>
@@ -111,9 +116,14 @@ details{font-size:14px;color:var(--mute)}summary{cursor:pointer;min-height:32px}
 const $ = id => document.getElementById(id);
 const KEY = 'prompteur-v1';
 const SAMPLE = "Bonjour et bienvenue. Ceci est un texte d'exemple : remplace-le par ton propre script.\n\nEn mode « Suit mes mots », le texte avance au rythme de ta voix. Si tu t'arrêtes, il s'arrête aussi. Si tu sautes une phrase, il te rattrape dès qu'il reconnaît la suite.\n\nPour la vitre du prompteur, coche « Texte en miroir ». Règle les marges pour que le texte reste dans la zone visible de la vitre, et place la ligne de lecture juste devant l'objectif.\n\nBon tournage !";
-const DEF = {txt:SAMPLE, mode:'words', lang:'fr-FR', fs:64, mg:12, lh:1.35, rd:30, sp:60, th:8, mir:false, ctr:false, cdn:true};
+const DEF = {txt:SAMPLE, mode:'words', lang:'fr-FR', fs:64, mg:12, lh:1.35, rd:30, sp:60, th:8, mir:false, al:'left', ms:'both', mt:0, cdn:true};
 let S = {...DEF};
-try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
+try {
+  const saved = JSON.parse(localStorage.getItem(KEY) || '{}');
+  Object.assign(S, saved);
+  if (saved.ctr === true && !('al' in saved)) S.al = 'center'; // ancienne case « Centrer »
+  delete S.ctr;
+} catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -122,11 +132,11 @@ $('sup').textContent = SR ? "La reconnaissance vocale est disponible dans ce nav
   : "Ce navigateur ne propose pas la reconnaissance vocale. Les modes « volume » et « vitesse constante » restent disponibles.";
 
 // ---- Réglages
-const ranges = {fs:v=>v+' px', mg:v=>v+' %', lh:v=>(+v).toFixed(2), rd:v=>v+' %', sp:v=>v+' px/s', th:v=>v};
+const ranges = {fs:v=>v+' px', mg:v=>v+' %', mt:v=>v+' %', lh:v=>(+v).toFixed(2), rd:v=>v+' %', sp:v=>v+' px/s', th:v=>v};
 function syncUI(){
   $('txt').value = S.txt; $('mode').value = S.mode; $('lang').value = S.lang;
   for (const k in ranges){ $(k).value = S[k]; $(k+'O').textContent = ranges[k](S[k]); }
-  $('mir').checked = S.mir; $('ctr').checked = S.ctr; $('cdn').checked = S.cdn;
+  $('mir').checked = S.mir; $('cdn').checked = S.cdn; $('al').value = S.al; $('ms').value = S.ms;
   showRows(); count();
 }
 function showRows(){
@@ -142,7 +152,8 @@ $('txt').addEventListener('input', e => { S.txt = e.target.value; count(); save(
 $('mode').addEventListener('change', e => { S.mode = e.target.value; showRows(); save(); });
 $('lang').addEventListener('change', e => { S.lang = e.target.value; save(); });
 for (const k in ranges) $(k).addEventListener('input', e => { S[k] = +e.target.value; $(k+'O').textContent = ranges[k](S[k]); save(); if (on) layout(); });
-for (const k of ['mir','ctr','cdn']) $(k).addEventListener('change', e => { S[k] = e.target.checked; save(); if (on) layout(); });
+for (const k of ['al','ms']) $(k).addEventListener('change', e => { S[k] = e.target.value; save(); if (on) layout(); });
+for (const k of ['mir','cdn']) $(k).addEventListener('change', e => { S[k] = e.target.checked; save(); if (on) layout(); });
 
 // ---- Texte
 const norm = w => w.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]/g,'');
@@ -168,10 +179,13 @@ function layout(){
   const sc = $('sc'), tx = $('tx');
   sc.classList.toggle('mir', S.mir);
   tx.style.fontSize = S.fs + 'px'; tx.style.lineHeight = S.lh;
-  tx.style.padding = '0 ' + S.mg + '%'; tx.style.textAlign = S.ctr ? 'center' : 'left';
+  tx.style.paddingLeft = S.ms !== 'right' ? S.mg + '%' : '0';
+  tx.style.paddingRight = S.ms !== 'left' ? S.mg + '%' : '0';
+  tx.style.textAlign = S.al;
+  sc.style.top = S.mt + '%';
   readY = sc.clientHeight * S.rd / 100;
   tx.style.paddingTop = readY + 'px'; tx.style.paddingBottom = sc.clientHeight + 'px';
-  $('mk').style.top = readY + 'px';
+  $('mk').style.top = (sc.offsetTop + readY) + 'px';
   if (S.mode === 'words') aim();
 }
 function setPos(i){
