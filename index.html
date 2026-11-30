@@ -52,7 +52,7 @@ details{font-size:14px;color:var(--mute)}summary{cursor:pointer;min-height:32px}
 #hud{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:8px;border-radius:16px;background:rgba(30,30,34,.85);transition:opacity .4s;max-width:calc(100vw - 24px)}
 #hud button{background:#2a2a30;border-color:#3a3a42;color:#fff;min-width:48px}
 #hud.off{opacity:0;pointer-events:none}
-#st{align-self:center;font-size:14px;color:#cfcfd6;padding:0 6px;white-space:nowrap}
+#st{align-self:center;font-size:15px;color:#fff;padding:0 6px;max-width:min(560px,70vw);line-height:1.3}
 #qx{position:absolute;top:12px;left:12px;z-index:2;background:rgba(30,30,34,.7);border-color:#3a3a42;color:#fff;font-weight:700}
 #vm{position:absolute;top:22px;left:50%;transform:translateX(-50%);width:160px;height:8px;border-radius:4px;background:#333;overflow:hidden;pointer-events:none}#vm i{display:block;height:100%;width:0;background:#4c4}#vm i.lo{background:#666}
 #cd{position:absolute;inset:0;display:grid;place-items:center;font-size:30vh;font-weight:700;pointer-events:none}
@@ -87,6 +87,7 @@ details{font-size:14px;color:var(--mute)}summary{cursor:pointer;min-height:32px}
     <label class="check"><input type="checkbox" id="mir"> Texte en miroir (vitre du prompteur)</label>
     <label class="check"><input type="checkbox" id="cdn"> Compte à rebours de 3 secondes</label>
     <p class="note" id="sup"></p>
+    <p class="note" id="diag"></p>
     <details><summary>Commandes pendant la lecture</summary>
       <p>Bouton « ✕ Fermer » en haut à gauche : retour à l'édition. Toucher l'écran : affiche les boutons ; toucher encore : pause / reprise. En mode « Suit mes mots », toucher un mot repart de ce mot.<br>
       Avec le miroir, gauche et droite s'entendent tels que tu les lis dans la vitre.<br>
@@ -128,6 +129,16 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch
 
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const hasMic = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+const VERSION = '1er déc. — v5';
+{
+  const ua = navigator.userAgent;
+  const nav = /CriOS/.test(ua) ? 'Chrome iOS' : /FxiOS/.test(ua) ? 'Firefox iOS' : /EdgiOS/.test(ua) ? 'Edge iOS'
+    : /Safari/.test(ua) && /Version\//.test(ua) ? 'Safari' : 'navigateur intégré ou autre';
+  const solo = window.navigator.standalone ? ' (écran d\'accueil)' : '';
+  document.getElementById('diag').textContent = 'Diagnostic — version ' + VERSION + ' · navigateur : ' + nav + solo
+    + ' · reconnaissance vocale : ' + (SR ? 'oui' : 'non') + ' · micro : ' + (hasMic ? 'oui' : 'non')
+    + ' · page sécurisée : ' + (window.isSecureContext ? 'oui' : 'non');
+}
 $('sup').textContent = SR ? "La reconnaissance vocale est disponible dans ce navigateur. Au premier lancement, Safari demandera l'accès au micro."
   : "Ce navigateur ne propose pas la reconnaissance vocale. Les modes « volume » et « vitesse constante » restent disponibles.";
 
@@ -225,7 +236,7 @@ function match(spoken){
 let rec = null, listening = false, armed = true;
 // iPad : la reconnaissance doit démarrer pendant un toucher de l'utilisateur.
 function startWords(){
-  if (!SR) { status('Reconnaissance vocale indisponible dans ce navigateur'); return; }
+  if (!SR) { pause(); status('La reconnaissance vocale n\'existe pas dans ce navigateur. Ouvre la page dans Safari, ou utilise « Avance quand je parle ».'); return; }
   stopMic(); // le micro ne peut pas servir à deux choses à la fois sur iPad
   if (!rec){
     rec = new SR(); rec.continuous = true; rec.interimResults = true;
