@@ -55,6 +55,7 @@ details{font-size:14px;color:var(--mute)}summary{cursor:pointer;min-height:32px}
 #st{align-self:center;font-size:15px;color:#fff;padding:0 6px;max-width:min(560px,70vw);line-height:1.3}
 #qx{position:absolute;top:12px;left:12px;z-index:2;background:rgba(30,30,34,.7);border-color:#3a3a42;color:#fff;font-weight:700}
 #vm{position:absolute;top:22px;left:50%;transform:translateX(-50%);width:160px;height:8px;border-radius:4px;background:#333;overflow:hidden;pointer-events:none}#vm i{display:block;height:100%;width:0;background:#4c4}#vm i.lo{background:#666}
+#dbg{position:absolute;top:12px;right:12px;max-width:46vw;font:13px/1.35 ui-monospace,Menlo,monospace;color:#9f9;background:rgba(0,0,0,.6);padding:6px 8px;border-radius:8px;pointer-events:none;white-space:pre-wrap}
 #cd{position:absolute;inset:0;display:grid;place-items:center;font-size:30vh;font-weight:700;pointer-events:none}
 @media (prefers-reduced-motion:reduce){.w,#hud{transition:none}}
 </style>
@@ -87,6 +88,9 @@ details{font-size:14px;color:var(--mute)}summary{cursor:pointer;min-height:32px}
     <label class="check"><input type="checkbox" id="mir"> Texte en miroir (vitre du prompteur)</label>
     <label class="check"><input type="checkbox" id="cdn"> Compte à rebours de 3 secondes</label>
     <label class="check"><input type="checkbox" id="fsc"> Plein écran au lancement</label>
+    <label class="check"><input type="checkbox" id="dbg_"> Afficher le journal de diagnostic</label>
+    <div class="row"><label for="cont">Écoute (voix)</label>
+      <select id="cont"><option value="auto">Automatique</option><option value="on">Continue</option><option value="off">Phrase par phrase</option></select></div>
     <p class="note" id="sup"></p>
     <p class="note" id="diag"></p>
     <details><summary>Commandes pendant la lecture</summary>
@@ -101,6 +105,7 @@ details{font-size:14px;color:var(--mute)}summary{cursor:pointer;min-height:32px}
   <div id="sc"><div id="tx"></div></div>
   <div id="mk"></div>
   <div id="cd"></div>
+  <div id="dbg" hidden></div>
   <div id="vm" hidden><i id="vmi"></i></div>
   <button id="qx">✕ Fermer</button>
   <div id="hud">
@@ -119,7 +124,7 @@ details{font-size:14px;color:var(--mute)}summary{cursor:pointer;min-height:32px}
 const $ = id => document.getElementById(id);
 const KEY = 'prompteur-v1';
 const SAMPLE = "Bonjour et bienvenue. Ceci est un texte d'exemple : remplace-le par ton propre script.\n\nEn mode « Suit mes mots », le texte avance au rythme de ta voix. Si tu t'arrêtes, il s'arrête aussi. Si tu sautes une phrase, il te rattrape dès qu'il reconnaît la suite.\n\nPour la vitre du prompteur, coche « Texte en miroir ». Règle les marges pour que le texte reste dans la zone visible de la vitre, et place la ligne de lecture juste devant l'objectif.\n\nBon tournage !";
-const DEF = {txt:SAMPLE, mode:'words', lang:'fr-FR', fs:64, mg:12, lh:1.35, rd:30, sp:60, th:8, mir:false, al:'left', ms:'both', mt:0, cdn:true, fsc:true};
+const DEF = {txt:SAMPLE, mode:'words', lang:'fr-FR', fs:64, mg:12, lh:1.35, rd:30, sp:60, th:8, mir:false, al:'left', ms:'both', mt:0, cdn:true, fsc:true, dbg:true, cont:'auto'};
 let S = {...DEF};
 try {
   const saved = JSON.parse(localStorage.getItem(KEY) || '{}');
@@ -131,7 +136,7 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch
 
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const hasMic = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
-const VERSION = '1er déc. — v7';
+const VERSION = '1er déc. — v8';
 const IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 let micOK = false;
 try { navigator.permissions.query({name:'microphone'}).then(p => { micOK = p.state === 'granted'; p.onchange = () => { micOK = p.state === 'granted'; }; }).catch(() => {}); } catch (x) {}
@@ -152,7 +157,7 @@ const ranges = {fs:v=>v+' px', mg:v=>v+' %', mt:v=>v+' %', lh:v=>(+v).toFixed(2)
 function syncUI(){
   $('txt').value = S.txt; $('mode').value = S.mode; $('lang').value = S.lang;
   for (const k in ranges){ $(k).value = S[k]; $(k+'O').textContent = ranges[k](S[k]); }
-  $('mir').checked = S.mir; $('cdn').checked = S.cdn; $('fsc').checked = S.fsc; $('al').value = S.al; $('ms').value = S.ms;
+  $('mir').checked = S.mir; $('cdn').checked = S.cdn; $('fsc').checked = S.fsc; $('dbg_').checked = S.dbg; $('cont').value = S.cont; $('al').value = S.al; $('ms').value = S.ms;
   showRows(); count();
 }
 function showRows(){
@@ -168,7 +173,8 @@ $('txt').addEventListener('input', e => { S.txt = e.target.value; count(); save(
 $('mode').addEventListener('change', e => { S.mode = e.target.value; showRows(); save(); });
 $('lang').addEventListener('change', e => { S.lang = e.target.value; save(); });
 for (const k in ranges) $(k).addEventListener('input', e => { S[k] = +e.target.value; $(k+'O').textContent = ranges[k](S[k]); save(); if (on) layout(); });
-for (const k of ['al','ms']) $(k).addEventListener('change', e => { S[k] = e.target.value; save(); if (on) layout(); });
+$('dbg_').addEventListener('change', e => { S.dbg = e.target.checked; save(); });
+for (const k of ['al','ms','cont']) $(k).addEventListener('change', e => { S[k] = e.target.value; save(); if (on) layout(); });
 for (const k of ['mir','cdn','fsc']) $(k).addEventListener('change', e => { S[k] = e.target.checked; save(); if (on) layout(); });
 
 // ---- Texte
@@ -238,7 +244,13 @@ function match(spoken){
   }
   if (best >= 0) setPos(best + 1);
 }
-let rec = null, listening = false, armed = true;
+let rec = null, listening = false, armed = true, logs = [], t0 = 0;
+function log(m){
+  if (!t0) t0 = performance.now();
+  logs.push(((performance.now() - t0)/1000).toFixed(1) + 's ' + m);
+  logs = logs.slice(-10);
+  const d = $('dbg'); d.hidden = !S.dbg; d.textContent = logs.join('\n');
+}
 // iPad : la reconnaissance doit démarrer pendant un toucher de l'utilisateur.
 function startWords(){
   if (!SR) { pause(); status('La reconnaissance vocale n\'existe pas dans ce navigateur. Ouvre la page dans Safari, ou utilise « Avance quand je parle ».'); return; }
@@ -249,6 +261,11 @@ function startWords(){
     rec = new SR(); rec.continuous = !IOS; rec.interimResults = true;
     rec.onstart = () => { micOK = true; status('À l\'écoute… (parle)'); };
     rec.onspeechstart = () => status('Parole détectée…');
+    // Journal des événements de Safari, affiché en haut à droite pour le diagnostic
+    for (const ev of ['start','audiostart','soundstart','speechstart','speechend','soundend','audioend','end','nomatch'])
+      rec.addEventListener(ev, () => log(ev));
+    rec.addEventListener('result', e => log('result: ' + (e.results[e.results.length-1][0].transcript || '').slice(-30)));
+    rec.addEventListener('error', e => log('error: ' + e.error));
     rec.onresult = e => {
       let t = '';
       for (let r = Math.max(0, e.results.length - 3); r < e.results.length; r++) t += ' ' + e.results[r][0].transcript;
@@ -271,7 +288,9 @@ function startWords(){
       catch (x) { listening = false; pause(); status('Écoute interrompue — touche l\'écran pour reprendre'); }
     };
   }
-  rec.lang = S.lang; listening = true;
+  rec.continuous = S.cont === 'on' ? true : S.cont === 'off' ? false : !IOS;
+  rec.lang = S.lang; listening = true; logs = []; t0 = 0;
+  log('démarrage · ' + S.lang + ' · ' + (rec.continuous ? 'continue' : 'phrase par phrase'));
   try { rec.start(); } catch (x) {}
 }
 function stopWords(){ listening = false; if (rec) try { rec.stop(); } catch (x) {} }
