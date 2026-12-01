@@ -125,7 +125,7 @@ details{font-size:14px;color:var(--mute)}summary{cursor:pointer;min-height:32px}
 const $ = id => document.getElementById(id);
 const KEY = 'prompteur-v1';
 const SAMPLE = "Bonjour et bienvenue. Ceci est un texte d'exemple : remplace-le par ton propre script.\n\nEn mode « Suit mes mots », le texte avance au rythme de ta voix. Si tu t'arrêtes, il s'arrête aussi. Si tu sautes une phrase, il te rattrape dès qu'il reconnaît la suite.\n\nPour la vitre du prompteur, coche « Texte en miroir ». Règle les marges pour que le texte reste dans la zone visible de la vitre, et place la ligne de lecture juste devant l'objectif.\n\nBon tournage !";
-const DEF = {txt:SAMPLE, mode:'words', lang:'fr-FR', fs:64, mg:12, lh:1.35, rd:30, sp:60, th:0.2, tha:true, mir:false, al:'left', ms:'both', mt:0, cdn:true, fsc:true, dbg:true, cont:'auto'};
+const DEF = {txt:SAMPLE, mode:'words', lang:'fr-FR', fs:64, mg:12, lh:1.35, rd:30, sp:100, th:0.2, tha:true, mir:false, al:'left', ms:'both', mt:0, cdn:true, fsc:true, dbg:true, cont:'auto'};
 let S = {...DEF};
 try {
   const saved = JSON.parse(localStorage.getItem(KEY) || '{}');
@@ -138,7 +138,7 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch
 
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const hasMic = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
-const VERSION = '1er déc. — v12';
+const VERSION = '1er déc. — v13';
 const IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 let micOK = false;
 try { navigator.permissions.query({name:'microphone'}).then(p => { micOK = p.state === 'granted'; p.onchange = () => { micOK = p.state === 'granted'; }; }).catch(() => {}); } catch (x) {}
@@ -345,7 +345,7 @@ function readLevel(){
 }
 
 // ---- Lecture
-let on = false, playing = false, last = 0, lock = null, hudT = 0, y = 0, dbgT = 0;
+let on = false, playing = false, last = 0, lock = null, hudT = 0, y = 0, dbgT = 0, lastVoice = -1e9;
 const status = t => { $('st').textContent = t; };
 function hud(show){
   $('hud').classList.toggle('off', !show);
@@ -431,7 +431,9 @@ function tick(t){
     const sc = $('sc');
     if (Math.abs(sc.scrollTop - y) > 3) y = sc.scrollTop;
     if (S.mode === 'words') y += (target - y) * Math.min(1, dt*6);
-    else if (playing && (S.mode === 'auto' || lv > thr())) y += S.sp * dt;
+    // en mode volume, on continue 0,4 s après la voix pour ne pas s'arrêter entre deux mots
+    if (lv > thr()) lastVoice = t;
+    if (S.mode !== 'words' && playing && (S.mode === 'auto' || t - lastVoice < 400)) y += S.sp * dt;
     sc.scrollTop = y;
   }
   requestAnimationFrame(tick);
