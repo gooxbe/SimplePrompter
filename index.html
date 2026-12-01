@@ -260,7 +260,7 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch
 
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const hasMic = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
-const VERSION = '1er déc. — v17';
+const VERSION = '1er déc. — v18';
 const IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 let micOK = false;
 try { navigator.permissions.query({name:'microphone'}).then(p => { micOK = p.state === 'granted'; p.onchange = () => { micOK = p.state === 'granted'; }; }).catch(() => {}); } catch (x) {}
@@ -476,8 +476,9 @@ function startWords(){
 function stopWords(){ listening = false; if (rec) try { rec.stop(); } catch (x) {} }
 
 // ---- Volume du micro
-let ac = null, stream = null, an = null, buf = null, level = 0, floor = 0;
-const thr = () => S.tha ? Math.max(0.03, floor * 2.5) : S.th;
+let ac = null, stream = null, an = null, buf = null, level = 0, floor = 0, hist = [], histT = 0, micT = 0;
+// Seuil auto : 2,5 × le bruit de fond, avec un écart minimal. Rien ne bouge tant que le bruit n'est pas mesuré (1 s).
+const thr = () => S.tha ? (hist.length < 10 ? Infinity : Math.max(0.03, floor * 2.5, floor + 0.05)) : S.th;
 function wakeAudio(){ // à appeler pendant un toucher : iPad bloque l'audio sinon
   const C = window.AudioContext || window.webkitAudioContext;
   if (!ac && C) ac = new C();
@@ -494,7 +495,7 @@ async function startMic(){
     catch (x) { stream = await navigator.mediaDevices.getUserMedia({audio:true}); log('mic: standard'); }
     micOK = true;
     if (ac.state !== 'running') await ac.resume().catch(() => {});
-    an = ac.createAnalyser(); an.fftSize = 1024; buf = new Float32Array(an.fftSize);
+    an = ac.createAnalyser(); an.fftSize = 1024; buf = new Float32Array(an.fftSize); hist = []; floor = 0; micT = performance.now();
     ac.createMediaStreamSource(stream).connect(an);
     // Safari ne fait circuler le son que si la chaîne aboutit à la sortie : volume à zéro.
     const mute = ac.createGain(); mute.gain.value = 0;
@@ -507,7 +508,7 @@ async function startMic(){
 }
 function stopMic(){
   if (stream) stream.getTracks().forEach(k => k.stop());
-  stream = null; an = null; level = 0; floor = 0;
+  stream = null; an = null; level = 0; floor = 0; hist = [];
   if (ac) { ac.close().catch(() => {}); ac = null; }
 }
 function readLevel(){
@@ -515,8 +516,14 @@ function readLevel(){
   an.getFloatTimeDomainData(buf);
   let sum = 0; for (const v of buf) sum += v*v;
   level = level*0.7 + Math.sqrt(sum/buf.length)*1000*0.3;
-  // bruit de fond : suit vite les baisses, remonte très lentement
-  floor = (!floor || level < floor) ? level : floor + (level - floor) * 0.0002;
+  // Bruit de fond = niveau bas habituel des 6 dernières secondes (20e percentile),
+  // en ignorant la première demi-seconde où le micro renvoie souvent du silence pur.
+  const now = performance.now();
+  if (now - micT > 500 && now - histT > 100) {
+    histT = now; hist.push(level); if (hist.length > 60) hist.shift();
+    const sorted = [...hist].sort((a, b) => a - b);
+    floor = sorted[Math.floor(sorted.length * 0.2)];
+  }
   return level;
 }
 
