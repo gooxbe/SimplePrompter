@@ -53,7 +53,16 @@ details{font-size:14px;color:var(--mute)}summary{cursor:pointer;min-height:32px}
 #hud button{background:#2a2a30;border-color:#3a3a42;color:#fff;min-width:48px}
 #hud.off{opacity:0;pointer-events:none}
 #st{align-self:center;font-size:15px;color:#fff;padding:0 6px;max-width:min(560px,70vw);line-height:1.3}
-#qx{position:absolute;top:12px;left:12px;z-index:2;background:rgba(30,30,34,.7);border-color:#3a3a42;color:#fff;font-weight:700}
+#qx{position:absolute;top:8px;left:8px;z-index:2;min-width:44px;padding:0;background:transparent;border:1px solid rgba(255,255,255,.18);color:#fff;opacity:.35;font-size:18px}
+#qx:active,#qx:focus-visible{opacity:1}
+#pvw{position:sticky;top:0;z-index:2;background:var(--card);padding:0 0 6px}
+#pv{position:relative;background:#000;border-radius:10px;overflow:hidden;aspect-ratio:4/3;margin-inline:auto}
+#pvs{position:absolute;left:0;right:0;bottom:0;overflow:hidden}
+#pvs.mir{transform:scaleX(-1)}
+#pvt{color:#fff;font-weight:700;overflow-wrap:break-word}#pvt p{margin:0 0 .6em}
+#pvm{position:absolute;left:0;right:0;height:0;border-top:1px dashed rgba(229,51,42,.6)}
+#pvm:before,#pvm:after{content:"";position:absolute;top:-6px;border:6px solid transparent}
+#pvm:before{left:0;border-left:9px solid var(--red)}#pvm:after{right:0;border-right:9px solid var(--red)}
 #vm{position:absolute;top:22px;left:50%;transform:translateX(-50%);width:160px;height:8px;border-radius:4px;background:#333;overflow:hidden;pointer-events:none}#vm i{display:block;height:100%;width:0;background:#4c4}#vm i.lo{background:#666}
 #dbg{position:absolute;top:12px;right:12px;max-width:46vw;font:13px/1.35 ui-monospace,Menlo,monospace;color:#9f9;background:rgba(0,0,0,.6);padding:6px 8px;border-radius:8px;pointer-events:none;white-space:pre-wrap}
 #cd{position:absolute;inset:0;display:grid;place-items:center;font-size:30vh;font-weight:700;pointer-events:none}
@@ -68,6 +77,10 @@ details{font-size:14px;color:var(--mute)}summary{cursor:pointer;min-height:32px}
     <p class="meta" id="cnt"></p>
   </section>
   <section class="panel" aria-label="Réglages">
+    <div id="pvw">
+      <div id="pv" aria-label="Aperçu de l'écran du prompteur"><div id="pvs"><div id="pvt"></div></div><div id="pvm"></div></div>
+      <p class="note" style="text-align:center;margin-top:6px">Aperçu en direct</p>
+    </div>
     <button id="go">Lancer le prompteur</button>
     <div class="row"><label for="mode">Défilement</label>
       <select id="mode"><option value="words">Suit mes mots (reconnaissance vocale)</option><option value="volume">Avance quand je parle (volume)</option><option value="auto">Vitesse constante</option></select></div>
@@ -81,7 +94,7 @@ details{font-size:14px;color:var(--mute)}summary{cursor:pointer;min-height:32px}
       <select id="ms"><option value="both">Des deux côtés</option><option value="left">À gauche seulement</option><option value="right">À droite seulement</option></select></div>
     <div class="row"><label for="mt">Marge en haut</label><input type="range" id="mt" min="0" max="50" step="1"><output id="mtO"></output></div>
     <div class="row"><label for="lh">Interligne</label><input type="range" id="lh" min="1" max="2" step=".05"><output id="lhO"></output></div>
-    <div class="row"><label for="rd">Ligne de lecture</label><input type="range" id="rd" min="10" max="60" step="1"><output id="rdO"></output></div>
+    <div class="row"><label for="rd">Hauteur de la ligne de lecture</label><input type="range" id="rd" min="0" max="90" step="1"><output id="rdO"></output></div>
     <div class="row" id="spRow"><label for="sp">Vitesse</label><input type="range" id="sp" min="10" max="250" step="5"><output id="spO"></output></div>
     <div class="row" id="thRow"><label for="th">Seuil du micro</label><input type="range" id="th" min="0.02" max="5" step="0.01"><output id="thO"></output>
       <span></span><div class="meter" aria-hidden="true"><i id="lv"></i></div></div>
@@ -108,7 +121,7 @@ details{font-size:14px;color:var(--mute)}summary{cursor:pointer;min-height:32px}
   <div id="cd"></div>
   <div id="dbg" hidden></div>
   <div id="vm" hidden><i id="vmi"></i></div>
-  <button id="qx">✕ Fermer</button>
+  <button id="qx" aria-label="Fermer">✕</button>
   <div id="hud">
     <button id="bx" aria-label="Quitter">✕</button>
     <button id="bh" aria-label="Revenir au début">⏮</button>
@@ -125,20 +138,21 @@ details{font-size:14px;color:var(--mute)}summary{cursor:pointer;min-height:32px}
 const $ = id => document.getElementById(id);
 const KEY = 'prompteur-v1';
 const SAMPLE = "Bonjour et bienvenue. Ceci est un texte d'exemple : remplace-le par ton propre script.\n\nEn mode « Suit mes mots », le texte avance au rythme de ta voix. Si tu t'arrêtes, il s'arrête aussi. Si tu sautes une phrase, il te rattrape dès qu'il reconnaît la suite.\n\nPour la vitre du prompteur, coche « Texte en miroir ». Règle les marges pour que le texte reste dans la zone visible de la vitre, et place la ligne de lecture juste devant l'objectif.\n\nBon tournage !";
-const DEF = {txt:SAMPLE, mode:'words', lang:'fr-FR', fs:64, mg:12, lh:1.35, rd:30, sp:100, th:0.2, tha:true, mir:false, al:'left', ms:'both', mt:0, cdn:true, fsc:true, dbg:true, cont:'auto'};
+const DEF = {txt:SAMPLE, mode:'words', lang:'fr-FR', fs:64, mg:12, lh:1.35, rd:30, sp:100, th:0.2, tha:true, mir:false, al:'left', ms:'both', mt:0, cdn:true, fsc:true, dbg:false, cont:'auto'};
 let S = {...DEF};
 try {
   const saved = JSON.parse(localStorage.getItem(KEY) || '{}');
   Object.assign(S, saved);
   if (saved.ctr === true && !('al' in saved)) S.al = 'center'; // ancienne case « Centrer »
   delete S.ctr;
+  if (!('dbgSet' in saved)) S.dbg = false; // le journal n'est plus affiché par défaut
   if (S.th > 5) S.th = 0.2;
 } catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const hasMic = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
-const VERSION = '1er déc. — v14';
+const VERSION = '1er déc. — v15';
 const IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 let micOK = false;
 try { navigator.permissions.query({name:'microphone'}).then(p => { micOK = p.state === 'granted'; p.onchange = () => { micOK = p.state === 'granted'; }; }).catch(() => {}); } catch (x) {}
@@ -172,14 +186,36 @@ function count(){
   const n = (S.txt.match(/\S+/g) || []).length;
   $('cnt').textContent = n + ' mots · environ ' + Math.max(1, Math.round(n/140)) + ' min à voix haute';
 }
-$('txt').addEventListener('input', e => { S.txt = e.target.value; count(); save(); });
+$('txt').addEventListener('input', e => { S.txt = e.target.value; count(); save(); clearTimeout(pvT); pvT = setTimeout(preview, 250); });
 $('mode').addEventListener('change', e => { S.mode = e.target.value; showRows(); save(); });
 $('lang').addEventListener('change', e => { S.lang = e.target.value; save(); });
-for (const k in ranges) $(k).addEventListener('input', e => { S[k] = +e.target.value; $(k+'O').textContent = ranges[k](S[k]); save(); if (on) layout(); });
-$('dbg_').addEventListener('change', e => { S.dbg = e.target.checked; save(); });
-for (const k of ['al','ms','cont']) $(k).addEventListener('change', e => { S[k] = e.target.value; save(); if (on) layout(); });
+for (const k in ranges) $(k).addEventListener('input', e => { S[k] = +e.target.value; $(k+'O').textContent = ranges[k](S[k]); save(); preview(); if (on) layout(); });
+$('dbg_').addEventListener('change', e => { S.dbg = e.target.checked; S.dbgSet = true; save(); });
+for (const k of ['al','ms','cont']) $(k).addEventListener('change', e => { S[k] = e.target.value; save(); preview(); if (on) layout(); });
 $('tha').addEventListener('change', e => { S.tha = e.target.checked; save(); showRows(); });
-for (const k of ['mir','cdn','fsc']) $(k).addEventListener('change', e => { S[k] = e.target.checked; save(); if (on) layout(); });
+for (const k of ['mir','cdn','fsc']) $(k).addEventListener('change', e => { S[k] = e.target.checked; save(); preview(); if (on) layout(); });
+// ---- Aperçu : l'écran du prompteur en miniature, à l'échelle
+let pvT = 0;
+function preview(){
+  const pv = $('pv'), pvs = $('pvs'), t = $('pvt');
+  const W0 = window.innerWidth, H0 = window.innerHeight;
+  pv.style.aspectRatio = W0 + ' / ' + H0;
+  pv.style.width = Math.min($('pvw').clientWidth, H0 * 0.4 * W0 / H0) + 'px'; // au plus 40 % de la hauteur de l'écran
+  const k = pv.clientWidth / W0;
+  pvs.classList.toggle('mir', S.mir);
+  pvs.style.top = S.mt + '%';
+  t.style.fontSize = (S.fs * k) + 'px'; t.style.lineHeight = S.lh; t.style.textAlign = S.al;
+  t.style.paddingLeft = S.ms !== 'right' ? S.mg + '%' : '0';
+  t.style.paddingRight = S.ms !== 'left' ? S.mg + '%' : '0';
+  t.textContent = '';
+  let n = 0;
+  for (const para of S.txt.split(/\n+/)) {
+    if (!para.trim() || n > 120) continue;
+    const words = para.trim().split(/\s+/).slice(0, 120 - n); n += words.length;
+    const p = document.createElement('p'); p.textContent = words.join(' '); t.append(p);
+  }
+  $('pvm').style.top = (pvs.offsetTop + pvs.clientHeight * S.rd / 100) + 'px';
+}
 
 // ---- Texte
 const norm = w => w.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]/g,'');
@@ -467,11 +503,13 @@ document.addEventListener('keydown', e => {
   else if (k === 'ArrowLeft') speed(-10);
   else if (k === 'Escape') quit();
 });
-window.addEventListener('resize', () => { if (on) layout(); });
+window.addEventListener('resize', () => { preview(); if (on) layout(); });
 document.addEventListener('visibilitychange', async () => {
   if (on && document.visibilityState === 'visible') { try { lock = await navigator.wakeLock.request('screen'); } catch (x) {} }
 });
 syncUI();
+preview();
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(preview);
 }
 </script>
 </body>
