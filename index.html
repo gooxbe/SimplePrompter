@@ -152,7 +152,7 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch
 
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const hasMic = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
-const VERSION = '1er déc. — v15';
+const VERSION = '1er déc. — v16';
 const IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 let micOK = false;
 try { navigator.permissions.query({name:'microphone'}).then(p => { micOK = p.state === 'granted'; p.onchange = () => { micOK = p.state === 'granted'; }; }).catch(() => {}); } catch (x) {}
@@ -268,21 +268,39 @@ function aim(){
 
 // ---- Suivi des mots
 const eq = (a, b) => a === b || (a.length >= 4 && b.length >= 4 && (a.startsWith(b) || b.startsWith(a)));
-function match(spoken){
-  // mots du script à plat, avec l'index du mot affiché
-  const lo = Math.max(0, pos - 4), hi = Math.min(W.length - 1, pos + 40);
-  const flat = [];
-  for (let j = lo; j <= hi; j++) for (const n of W[j].n) flat.push({n, j});
-  let best = -1, bs = -1;
-  for (let e = 0; e < flat.length; e++){
-    let k = spoken.length - 1, m = e, s = 0, miss = 0;
-    while (k >= 0 && m >= 0 && miss < 3){
-      if (eq(spoken[k], flat[m].n)) { s++; k--; m--; } else { miss++; k--; }
-    }
-    const need = Math.min(2, spoken.length);
-    const score = s - Math.abs(flat[e].j - pos) * 0.02;
-    if (s >= need && score > bs) { bs = score; best = flat[e].j; }
+function align(sp, fl, e){
+  // aligne la fin de ce qui a été dit sur le texte, en partant du mot e et en remontant
+  let k = sp.length - 1;
+  if (!eq(sp[k], fl[e].n)) { if (k > 0 && eq(sp[k-1], fl[e].n)) k--; else return 0; } // ancrage sur les derniers mots dits
+  let j = e, s = 0, gaps = 0;
+  while (k >= 0 && j >= 0 && gaps <= 3){
+    if (eq(sp[k], fl[j].n)) { s++; k--; j--; }
+    else if (k > 0 && eq(sp[k-1], fl[j].n)) { k--; gaps++; }      // un mot dit en trop
+    else if (j > 0 && eq(sp[k], fl[j-1].n)) { j--; gaps++; }      // un mot du texte sauté
+    else { k--; j--; gaps++; }
   }
+  return s;
+}
+function flatten(lo, hi){
+  const f = [];
+  for (let j = lo; j <= hi; j++) for (const n of W[j].n) f.push({n, j});
+  return f;
+}
+function search(spoken, lo, hi, needNear, needFar){
+  const fl = flatten(lo, hi);
+  let best = -1, bs = -1;
+  for (let e = 0; e < fl.length; e++){
+    const s = align(spoken, fl, e); if (!s) continue;
+    const d = fl[e].j - pos;
+    const need = (d > 12 || d < -2) ? needFar : needNear;
+    const score = s - Math.abs(d) * 0.01;
+    if (s >= need && score > bs) { bs = score; best = fl[e].j; }
+  }
+  return best;
+}
+function match(spoken){
+  let best = search(spoken, Math.max(0, pos - 6), Math.min(W.length - 1, pos + 150), 2, 3);
+  if (best < 0 && spoken.length >= 4) best = search(spoken, 0, W.length - 1, 99, 4); // saut lointain : il faut 4 mots qui concordent
   if (best >= 0) setPos(best + 1);
 }
 let rec = null, listening = false, armed = true, logs = [], t0 = 0;
