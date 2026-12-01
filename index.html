@@ -138,7 +138,7 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch
 
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const hasMic = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
-const VERSION = '1er déc. — v13';
+const VERSION = '1er déc. — v14';
 const IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 let micOK = false;
 try { navigator.permissions.query({name:'microphone'}).then(p => { micOK = p.state === 'granted'; p.onchange = () => { micOK = p.state === 'granted'; }; }).catch(() => {}); } catch (x) {}
@@ -210,7 +210,8 @@ function layout(){
   tx.style.textAlign = S.al;
   sc.style.top = S.mt + '%';
   readY = sc.clientHeight * S.rd / 100;
-  tx.style.paddingTop = readY + 'px'; tx.style.paddingBottom = sc.clientHeight + 'px';
+  // le texte commence tout en haut de la zone (sous la « marge en haut »)
+  tx.style.paddingTop = '0'; tx.style.paddingBottom = sc.clientHeight + 'px';
   $('mk').style.top = (sc.offsetTop + readY) + 'px';
   if (S.mode === 'words') aim();
 }
