@@ -4,39 +4,55 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Prompteur iPad</title>
+<title>SimplePrompter</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: outil de plateau, calme et précis, zéro distraction.
    IDEA: le prompteur de studio et sa lampe rouge « à l'antenne ».
-   PICTURE: l'outil lui-même — le texte, la ligne de lecture, les réglages.
+   PICTURE: l'outil lui-même — le texte, l'aperçu, la ligne de lecture, les réglages.
    COLOUR and TYPE: noir plateau, blanc net, un seul rouge de tally ; Atkinson Hyperlegible.
-   LAYOUT: script à gauche, réglages à droite ; une colonne sous 900px. */
+   LAYOUT: script à gauche, aperçu et réglages à droite ; une colonne sous 900px. */
 :root{color-scheme:light dark;--bg:light-dark(#f6f6f4,#121214);--card:light-dark(#fff,#1c1c20);--ink:light-dark(#151517,#ececef);--mute:light-dark(#5d5d66,#a1a1ab);--line:light-dark(#dcdcd8,#303036);--red:#e5332a}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
 button,select,input,textarea{font:inherit;color:inherit}
 button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 16px;cursor:pointer}
 button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--red);outline-offset:2px}
-header{display:flex;align-items:center;gap:12px;padding:20px max(4vw,16px) 8px}
+header{display:flex;align-items:center;flex-wrap:wrap;gap:12px;padding:20px max(4vw,16px) 8px;max-width:1240px}
 header h1{font-size:32px;line-height:1.05;margin:0}
+#ui{margin-left:auto;grid-column:auto;min-width:10em}
 .tally{width:14px;height:14px;border-radius:50%;background:var(--red);box-shadow:0 0 0 4px color-mix(in srgb,var(--red) 25%,transparent)}
 #ed{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px;padding:12px max(4vw,16px) 40px;max-width:1240px}
 @media(max-width:900px){#ed{grid-template-columns:minmax(0,1fr)}}
 textarea{width:100%;min-height:58vh;resize:vertical;border:1px solid var(--line);border-radius:14px;background:var(--card);padding:18px;font-size:17px;line-height:1.6}
 .meta{color:var(--mute);font-size:14px;margin:6px 2px 0}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;display:grid;gap:14px;align-content:start}
-.row{display:grid;grid-template-columns:8.5em minmax(0,1fr) 3.6em;align-items:center;gap:10px}
-.row label{font-size:15px}.row output{text-align:right;font-variant-numeric:tabular-nums;color:var(--mute);white-space:nowrap}
+.row{display:grid;grid-template-columns:8.5em minmax(0,1fr) 4.6em;align-items:center;gap:10px}
+.row label,.row .lab{font-size:15px}.row output{text-align:right;font-variant-numeric:tabular-nums;color:var(--mute);white-space:nowrap}
 input[type=range]{width:100%;accent-color:var(--red);min-height:44px}
 select{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 10px;font-size:16px;grid-column:2/4}
+.seg{grid-column:2/4;display:flex;gap:6px}
+.seg button{flex:1;padding:0;display:grid;place-items:center;color:var(--mute)}
+.seg button[aria-checked=true]{background:var(--red);border-color:var(--red);color:#fff}
+.seg svg{width:26px;height:26px}
 .check{display:flex;align-items:center;gap:10px;min-height:44px}.check input{width:22px;height:22px;accent-color:var(--red)}
 #go{background:var(--red);color:#fff;border:0;font-weight:700;font-size:18px;min-height:56px}
 .meter{height:10px;border-radius:5px;background:var(--line);overflow:hidden;grid-column:2/4}.meter i{display:block;height:100%;width:0;background:var(--red)}
 .note{font-size:14px;color:var(--mute);margin:0}
 details{font-size:14px;color:var(--mute)}summary{cursor:pointer;min-height:32px}
+#help{white-space:pre-line}
+/* Aperçu */
+#pvw{position:sticky;top:0;z-index:2;background:var(--card);padding:0 0 6px}
+#pv{position:relative;background:#000;border-radius:10px;overflow:hidden;aspect-ratio:4/3;margin-inline:auto}
+#pvs{position:absolute;left:0;right:0;bottom:0;overflow:hidden}
+#pvs.mir{transform:scaleX(-1)}
+#pvt{color:#fff;font-weight:700;overflow-wrap:break-word}#pvt p{margin:0 0 .6em}
+#pvm{position:absolute;left:0;right:0;height:0;border-top:1px dashed rgba(229,51,42,.6)}
+#pvm:before,#pvm:after{content:"";position:absolute;top:-6px;border:6px solid transparent}
+#pvm:before{left:0;border-left:9px solid var(--red)}#pvm:after{right:0;border-right:9px solid var(--red)}
 /* Prompteur */
 #pr{position:fixed;top:0;left:0;right:0;bottom:0;height:100vh;height:100lvh;background:#000;color:#fff;z-index:9}
 #pr[hidden]{display:none}
@@ -55,14 +71,6 @@ details{font-size:14px;color:var(--mute)}summary{cursor:pointer;min-height:32px}
 #st{align-self:center;font-size:15px;color:#fff;padding:0 6px;max-width:min(560px,70vw);line-height:1.3}
 #qx{position:absolute;top:8px;left:8px;z-index:2;min-width:44px;padding:0;background:transparent;border:1px solid rgba(255,255,255,.18);color:#fff;opacity:.35;font-size:18px}
 #qx:active,#qx:focus-visible{opacity:1}
-#pvw{position:sticky;top:0;z-index:2;background:var(--card);padding:0 0 6px}
-#pv{position:relative;background:#000;border-radius:10px;overflow:hidden;aspect-ratio:4/3;margin-inline:auto}
-#pvs{position:absolute;left:0;right:0;bottom:0;overflow:hidden}
-#pvs.mir{transform:scaleX(-1)}
-#pvt{color:#fff;font-weight:700;overflow-wrap:break-word}#pvt p{margin:0 0 .6em}
-#pvm{position:absolute;left:0;right:0;height:0;border-top:1px dashed rgba(229,51,42,.6)}
-#pvm:before,#pvm:after{content:"";position:absolute;top:-6px;border:6px solid transparent}
-#pvm:before{left:0;border-left:9px solid var(--red)}#pvm:after{right:0;border-right:9px solid var(--red)}
 #vm{position:absolute;top:22px;left:50%;transform:translateX(-50%);width:160px;height:8px;border-radius:4px;background:#333;overflow:hidden;pointer-events:none}#vm i{display:block;height:100%;width:0;background:#4c4}#vm i.lo{background:#666}
 #dbg{position:absolute;top:12px;right:12px;max-width:46vw;font:13px/1.35 ui-monospace,Menlo,monospace;color:#9f9;background:rgba(0,0,0,.6);padding:6px 8px;border-radius:8px;pointer-events:none;white-space:pre-wrap}
 #cd{position:absolute;inset:0;display:grid;place-items:center;font-size:30vh;font-weight:700;pointer-events:none}
@@ -70,48 +78,57 @@ details{font-size:14px;color:var(--mute)}summary{cursor:pointer;min-height:32px}
 </style>
 </head>
 <body>
-<header><span class="tally" aria-hidden="true"></span><h1>Prompteur</h1></header>
+<header>
+  <span class="tally" aria-hidden="true"></span><h1 data-i18n="title">Prompteur</h1>
+  <select id="ui" aria-label="Language">
+    <option value="fr">🇫🇷 Français</option><option value="en">🇬🇧 English</option><option value="nl">🇳🇱 Nederlands</option><option value="de">🇩🇪 Deutsch</option>
+  </select>
+</header>
 <main id="ed">
   <section>
-    <textarea id="txt" aria-label="Texte du prompteur" spellcheck="false"></textarea>
+    <textarea id="txt" data-i18n-aria="txt_aria" spellcheck="false"></textarea>
     <p class="meta" id="cnt"></p>
   </section>
-  <section class="panel" aria-label="Réglages">
+  <section class="panel" data-i18n-aria="settings">
     <div id="pvw">
-      <div id="pv" aria-label="Aperçu de l'écran du prompteur"><div id="pvs"><div id="pvt"></div></div><div id="pvm"></div></div>
-      <p class="note" style="text-align:center;margin-top:6px">Aperçu en direct</p>
+      <div id="pv" data-i18n-aria="pv_aria"><div id="pvs"><div id="pvt"></div></div><div id="pvm"></div></div>
+      <p class="note" style="text-align:center;margin-top:6px" data-i18n="pv_note"></p>
     </div>
-    <button id="go">Lancer le prompteur</button>
-    <div class="row"><label for="mode">Défilement</label>
-      <select id="mode"><option value="words">Suit mes mots (reconnaissance vocale)</option><option value="volume">Avance quand je parle (volume)</option><option value="auto">Vitesse constante</option></select></div>
-    <div class="row" id="langRow"><label for="lang">Langue</label>
-      <select id="lang"><option value="fr-FR">Français</option><option value="fr-BE">Français (Belgique)</option><option value="nl-BE">Nederlands (België)</option><option value="nl-NL">Nederlands</option><option value="en-GB">English (UK)</option><option value="en-US">English (US)</option><option value="de-DE">Deutsch</option></select></div>
-    <div class="row"><label for="fs">Taille du texte</label><input type="range" id="fs" min="24" max="140" step="2"><output id="fsO"></output></div>
-    <div class="row"><label for="al">Alignement</label>
-      <select id="al"><option value="left">À gauche</option><option value="center">Centré</option><option value="right">À droite</option></select></div>
-    <div class="row"><label for="mg">Marges</label><input type="range" id="mg" min="0" max="45" step="1"><output id="mgO"></output></div>
-    <div class="row"><label for="ms">Côté des marges</label>
-      <select id="ms"><option value="both">Des deux côtés</option><option value="left">À gauche seulement</option><option value="right">À droite seulement</option></select></div>
-    <div class="row"><label for="mt">Marge en haut</label><input type="range" id="mt" min="0" max="50" step="1"><output id="mtO"></output></div>
-    <div class="row"><label for="lh">Interligne</label><input type="range" id="lh" min="1" max="2" step=".05"><output id="lhO"></output></div>
-    <div class="row"><label for="rd">Hauteur de la ligne de lecture</label><input type="range" id="rd" min="0" max="90" step="1"><output id="rdO"></output></div>
-    <div class="row" id="spRow"><label for="sp">Vitesse</label><input type="range" id="sp" min="10" max="250" step="5"><output id="spO"></output></div>
-    <div class="row" id="thRow"><label for="th">Seuil du micro</label><input type="range" id="th" min="0.02" max="5" step="0.01"><output id="thO"></output>
+    <button id="go" data-i18n="go"></button>
+    <div class="row"><label for="mode" data-i18n="mode"></label>
+      <select id="mode"><option value="words" data-i18n="mode_words"></option><option value="volume" data-i18n="mode_volume"></option><option value="auto" data-i18n="mode_auto"></option></select></div>
+    <div class="row" id="langRow"><label for="lang" data-i18n="lang"></label>
+      <select id="lang"><option value="fr-FR">Français (France)</option><option value="fr-BE">Français (Belgique)</option><option value="nl-BE">Nederlands (België)</option><option value="nl-NL">Nederlands (Nederland)</option><option value="en-GB">English (UK)</option><option value="en-US">English (US)</option><option value="de-DE">Deutsch (Deutschland)</option><option value="de-CH">Deutsch (Schweiz)</option></select></div>
+    <div class="row"><label for="fs" data-i18n="fs"></label><input type="range" id="fs" min="24" max="140" step="2"><output id="fsO"></output></div>
+    <div class="row"><span class="lab" id="alL" data-i18n="al"></span>
+      <div class="seg" id="al" role="radiogroup" aria-labelledby="alL">
+        <button type="button" role="radio" data-v="left" data-i18n-aria="al_left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 10h12M3 14h16M3 18h10"/></svg></button>
+        <button type="button" role="radio" data-v="center" data-i18n-aria="al_center"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M6 10h12M4 14h16M7 18h10"/></svg></button>
+        <button type="button" role="radio" data-v="right" data-i18n-aria="al_right"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M9 10h12M5 14h16M11 18h10"/></svg></button>
+      </div></div>
+    <div class="row"><label for="mg" data-i18n="mg"></label><input type="range" id="mg" min="0" max="45" step="1"><output id="mgO"></output></div>
+    <div class="row"><span class="lab" id="msL" data-i18n="ms"></span>
+      <div class="seg" id="ms" role="radiogroup" aria-labelledby="msL">
+        <button type="button" role="radio" data-v="left" data-i18n-aria="ms_left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="2.5" y="3.5" width="19" height="17" rx="2"/><rect x="3.5" y="4.5" width="6" height="15" fill="currentColor" stroke="none" opacity=".35"/><path d="M12 8h7M12 12h7M12 16h5"/></svg></button>
+        <button type="button" role="radio" data-v="both" data-i18n-aria="ms_both"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="2.5" y="3.5" width="19" height="17" rx="2"/><rect x="3.5" y="4.5" width="4" height="15" fill="currentColor" stroke="none" opacity=".35"/><rect x="16.5" y="4.5" width="4" height="15" fill="currentColor" stroke="none" opacity=".35"/><path d="M9.5 8h5M9.5 12h5M9.5 16h4"/></svg></button>
+        <button type="button" role="radio" data-v="right" data-i18n-aria="ms_right"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="2.5" y="3.5" width="19" height="17" rx="2"/><rect x="14.5" y="4.5" width="6" height="15" fill="currentColor" stroke="none" opacity=".35"/><path d="M5 8h7M5 12h7M5 16h5"/></svg></button>
+      </div></div>
+    <div class="row"><label for="mt" data-i18n="mt"></label><input type="range" id="mt" min="0" max="50" step="1"><output id="mtO"></output></div>
+    <div class="row"><label for="lh" data-i18n="lh"></label><input type="range" id="lh" min="1" max="2" step=".05"><output id="lhO"></output></div>
+    <div class="row"><label for="rd" data-i18n="rd"></label><input type="range" id="rd" min="0" max="90" step="1"><output id="rdO"></output></div>
+    <div class="row" id="spRow"><label for="sp" data-i18n="sp"></label><input type="range" id="sp" min="10" max="250" step="5"><output id="spO"></output></div>
+    <div class="row" id="thRow"><label for="th" data-i18n="th"></label><input type="range" id="th" min="0.02" max="5" step="0.01"><output id="thO"></output>
       <span></span><div class="meter" aria-hidden="true"><i id="lv"></i></div></div>
-    <label class="check" id="thaRow"><input type="checkbox" id="tha"> Seuil du micro automatique</label>
-    <label class="check"><input type="checkbox" id="mir"> Texte en miroir (vitre du prompteur)</label>
-    <label class="check"><input type="checkbox" id="cdn"> Compte à rebours de 3 secondes</label>
-    <label class="check"><input type="checkbox" id="fsc"> Plein écran au lancement</label>
-    <label class="check"><input type="checkbox" id="dbg_"> Afficher le journal de diagnostic</label>
-    <div class="row"><label for="cont">Écoute (voix)</label>
-      <select id="cont"><option value="auto">Automatique</option><option value="on">Continue</option><option value="off">Phrase par phrase</option></select></div>
+    <label class="check" id="thaRow"><input type="checkbox" id="tha"> <span data-i18n="tha"></span></label>
+    <label class="check"><input type="checkbox" id="mir"> <span data-i18n="mir"></span></label>
+    <label class="check"><input type="checkbox" id="cdn"> <span data-i18n="cdn"></span></label>
+    <label class="check"><input type="checkbox" id="fsc"> <span data-i18n="fsc"></span></label>
+    <label class="check"><input type="checkbox" id="dbg_"> <span data-i18n="dbg"></span></label>
+    <div class="row"><label for="cont" data-i18n="cont"></label>
+      <select id="cont"><option value="auto" data-i18n="cont_auto"></option><option value="on" data-i18n="cont_on"></option><option value="off" data-i18n="cont_off"></option></select></div>
     <p class="note" id="sup"></p>
     <p class="note" id="diag"></p>
-    <details><summary>Commandes pendant la lecture</summary>
-      <p>Bouton « ✕ Fermer » en haut à gauche : retour à l'édition. Toucher l'écran : affiche les boutons ; toucher encore : pause / reprise. En mode « Suit mes mots », toucher un mot repart de ce mot.<br>
-      Avec le miroir, gauche et droite s'entendent tels que tu les lis dans la vitre.<br>
-      Clavier ou télécommande : Espace = pause, flèches haut/bas ou Page préc./suiv. = reculer/avancer, flèches gauche/droite = vitesse, Échap = quitter.</p>
-    </details>
+    <details><summary data-i18n="help_t"></summary><p id="help" data-i18n="help"></p></details>
   </section>
 </main>
 
@@ -121,14 +138,14 @@ details{font-size:14px;color:var(--mute)}summary{cursor:pointer;min-height:32px}
   <div id="cd"></div>
   <div id="dbg" hidden></div>
   <div id="vm" hidden><i id="vmi"></i></div>
-  <button id="qx" aria-label="Fermer">✕</button>
+  <button id="qx" data-i18n-aria="a_close">✕</button>
   <div id="hud">
-    <button id="bx" aria-label="Quitter">✕</button>
-    <button id="bh" aria-label="Revenir au début">⏮</button>
-    <button id="bp" aria-label="Pause ou lecture">⏯</button>
-    <button id="bfs" aria-label="Plein écran">⛶</button>
-    <button id="bm" aria-label="Moins vite">−</button>
-    <button id="bpl" aria-label="Plus vite">+</button>
+    <button id="bx" data-i18n-aria="a_close">✕</button>
+    <button id="bh" data-i18n-aria="a_home">⏮</button>
+    <button id="bp" data-i18n-aria="a_play">⏯</button>
+    <button id="bfs" data-i18n-aria="a_fs">⛶</button>
+    <button id="bm" data-i18n-aria="a_slower">−</button>
+    <button id="bpl" data-i18n-aria="a_faster">+</button>
     <span id="st"></span>
   </div>
 </div>
@@ -136,45 +153,147 @@ details{font-size:14px;color:var(--mute)}summary{cursor:pointer;min-height:32px}
 <script>
 {
 const $ = id => document.getElementById(id);
+
+// ---- Traductions
+const I18N = {
+fr:{title:'Prompteur', txt_aria:'Texte du prompteur', settings:'Réglages', pv_aria:"Aperçu de l'écran du prompteur", pv_note:'Aperçu en direct', go:'Lancer le prompteur',
+ mode:'Défilement', mode_words:'Suit mes mots (reconnaissance vocale)', mode_volume:'Avance quand je parle (volume)', mode_auto:'Vitesse constante',
+ lang:'Langue de la voix', fs:'Taille du texte', al:'Alignement', al_left:'Aligner à gauche', al_center:'Centrer', al_right:'Aligner à droite',
+ mg:'Marges', ms:'Côté des marges', ms_both:'Des deux côtés', ms_left:'À gauche seulement', ms_right:'À droite seulement', mt:'Marge en haut', lh:'Interligne',
+ rd:'Hauteur de la ligne de lecture', sp:'Vitesse', th:'Seuil du micro', tha:'Seuil du micro automatique', mir:'Texte en miroir (vitre du prompteur)',
+ cdn:'Compte à rebours de 3 secondes', fsc:'Plein écran au lancement', dbg:'Afficher le journal de diagnostic', cont:'Écoute (voix)', cont_auto:'Automatique', cont_on:'Continue', cont_off:'Phrase par phrase',
+ help_t:'Commandes pendant la lecture',
+ help:"Bouton ✕ en haut à gauche : retour à l'édition. Toucher l'écran : affiche les boutons ; toucher encore : pause / reprise. En mode « Suit mes mots », toucher un mot repart de ce mot.\nAvec le miroir, gauche et droite s'entendent tels que tu les lis dans la vitre.\nClavier ou télécommande : Espace = pause, flèches haut/bas ou Page préc./suiv. = reculer/avancer, flèches gauche/droite = vitesse, Échap = quitter.",
+ a_close:'Fermer', a_home:'Revenir au début', a_play:'Pause ou lecture', a_fs:'Plein écran', a_slower:'Moins vite', a_faster:'Plus vite',
+ sup_yes:"La reconnaissance vocale est disponible dans ce navigateur. Au premier lancement, le navigateur demandera l'accès au micro.",
+ sup_no:'Ce navigateur ne propose pas la reconnaissance vocale. Les modes « volume » et « vitesse constante » restent disponibles.',
+ diag:'Diagnostic — version {v} · navigateur : {nav} · reconnaissance vocale : {sr} · micro : {mic} · page sécurisée : {sec}', yes:'oui', no:'non', nav_other:'navigateur intégré ou autre', home_screen:" (écran d'accueil)",
+ count:'{n} mots · environ {m} min à voix haute',
+ st_nosr:"La reconnaissance vocale n'existe pas dans ce navigateur. Ouvre la page dans Safari ou Chrome, ou utilise « Avance quand je parle ».",
+ st_listen:"À l'écoute… (parle)", st_speech:'Parole détectée…', st_heard:'Entendu : « {w} »',
+ st_denied:'Micro ou dictée refusés (Réglages > Safari > Micro, et Réglages > Général > Clavier > Dictée)',
+ st_err:"Erreur de reconnaissance : {e} — touche l'écran pour réessayer", st_interrupted:"Écoute interrompue — touche l'écran pour reprendre",
+ st_nomic:'Micro indisponible', st_noaudio:'Audio indisponible', st_tapmic:"Touche l'écran pour activer le micro", st_micdenied:'Micro refusé ou indisponible ici',
+ st_speak:'Parle pour avancer', st_pause:'En pause', st_allow:'Autorise le micro si le navigateur le demande, puis touche ⛶ pour le plein écran.', st_tapstart:"Touche l'écran pour démarrer l'écoute",
+ sample:"Bonjour et bienvenue. Ceci est un texte d'exemple : remplace-le par ton propre script.\n\nEn mode « Suit mes mots », le texte avance au rythme de ta voix. Si tu t'arrêtes, il s'arrête aussi. Si tu sautes une phrase, il te rattrape dès qu'il reconnaît la suite.\n\nPour la vitre du prompteur, coche « Texte en miroir ». Règle les marges pour que le texte reste dans la zone visible de la vitre, et place la ligne de lecture juste devant l'objectif.\n\nBon tournage !"},
+en:{title:'Prompter', txt_aria:'Prompter text', settings:'Settings', pv_aria:'Preview of the prompter screen', pv_note:'Live preview', go:'Start the prompter',
+ mode:'Scrolling', mode_words:'Follows my words (speech recognition)', mode_volume:'Moves while I speak (volume)', mode_auto:'Constant speed',
+ lang:'Speech language', fs:'Text size', al:'Alignment', al_left:'Align left', al_center:'Center', al_right:'Align right',
+ mg:'Margins', ms:'Margin side', ms_both:'Both sides', ms_left:'Left only', ms_right:'Right only', mt:'Top margin', lh:'Line spacing',
+ rd:'Reading line height', sp:'Speed', th:'Mic threshold', tha:'Automatic mic threshold', mir:'Mirrored text (prompter glass)',
+ cdn:'3-second countdown', fsc:'Full screen on start', dbg:'Show diagnostic log', cont:'Listening (voice)', cont_auto:'Automatic', cont_on:'Continuous', cont_off:'Phrase by phrase',
+ help_t:'Controls while reading',
+ help:'✕ button at top left: back to editing. Tap the screen: shows the buttons; tap again: pause / resume. In “Follows my words” mode, tap a word to restart from it.\nWith mirroring on, left and right mean as you read them in the glass.\nKeyboard or remote: Space = pause, up/down arrows or Page Up/Down = back/forward, left/right arrows = speed, Esc = exit.',
+ a_close:'Close', a_home:'Back to start', a_play:'Pause or play', a_fs:'Full screen', a_slower:'Slower', a_faster:'Faster',
+ sup_yes:'Speech recognition is available in this browser. On first start, the browser will ask for microphone access.',
+ sup_no:'This browser has no speech recognition. The “volume” and “constant speed” modes still work.',
+ diag:'Diagnostics — version {v} · browser: {nav} · speech recognition: {sr} · microphone: {mic} · secure page: {sec}', yes:'yes', no:'no', nav_other:'in-app or other browser', home_screen:' (home screen)',
+ count:'{n} words · about {m} min read aloud',
+ st_nosr:'Speech recognition isn’t available in this browser. Open the page in Safari or Chrome, or use “Moves while I speak”.',
+ st_listen:'Listening… (speak)', st_speech:'Speech detected…', st_heard:'Heard: “{w}”',
+ st_denied:'Microphone or dictation refused (Settings > Safari > Microphone, and Settings > General > Keyboard > Dictation)',
+ st_err:'Recognition error: {e} — tap the screen to retry', st_interrupted:'Listening stopped — tap the screen to resume',
+ st_nomic:'Microphone unavailable', st_noaudio:'Audio unavailable', st_tapmic:'Tap the screen to activate the microphone', st_micdenied:'Microphone refused or unavailable here',
+ st_speak:'Speak to move forward', st_pause:'Paused', st_allow:'Allow the microphone if the browser asks, then tap ⛶ for full screen.', st_tapstart:'Tap the screen to start listening',
+ sample:'Hello and welcome. This is a sample text: replace it with your own script.\n\nIn “Follows my words” mode, the text moves at the pace of your voice. If you stop, it stops too. If you skip a sentence, it catches up as soon as it recognises what comes next.\n\nFor the prompter glass, tick “Mirrored text”. Adjust the margins so the text stays inside the visible area of the glass, and place the reading line right in front of the lens.\n\nHappy filming!'},
+nl:{title:'Prompter', txt_aria:'Prompttekst', settings:'Instellingen', pv_aria:'Voorbeeld van het prompterscherm', pv_note:'Live voorbeeld', go:'Prompter starten',
+ mode:'Scrollen', mode_words:'Volgt mijn woorden (spraakherkenning)', mode_volume:'Loopt door als ik spreek (volume)', mode_auto:'Constante snelheid',
+ lang:'Taal van de stem', fs:'Tekstgrootte', al:'Uitlijning', al_left:'Links uitlijnen', al_center:'Centreren', al_right:'Rechts uitlijnen',
+ mg:'Marges', ms:'Kant van de marges', ms_both:'Aan beide kanten', ms_left:'Alleen links', ms_right:'Alleen rechts', mt:'Marge bovenaan', lh:'Regelafstand',
+ rd:'Hoogte van de leeslijn', sp:'Snelheid', th:'Microfoondrempel', tha:'Automatische microfoondrempel', mir:'Gespiegelde tekst (prompterglas)',
+ cdn:'Aftelling van 3 seconden', fsc:'Volledig scherm bij start', dbg:'Diagnoselogboek tonen', cont:'Luisteren (stem)', cont_auto:'Automatisch', cont_on:'Doorlopend', cont_off:'Zin per zin',
+ help_t:'Bediening tijdens het lezen',
+ help:'Knop ✕ linksboven: terug naar bewerken. Tik op het scherm: toont de knoppen; tik opnieuw: pauze / verder. In de modus „Volgt mijn woorden” tik je op een woord om vanaf daar verder te gaan.\nMet spiegeling betekenen links en rechts zoals je ze in het glas leest.\nToetsenbord of afstandsbediening: spatie = pauze, pijl omhoog/omlaag of Page Up/Down = terug/vooruit, pijl links/rechts = snelheid, Esc = afsluiten.',
+ a_close:'Sluiten', a_home:'Terug naar het begin', a_play:'Pauze of afspelen', a_fs:'Volledig scherm', a_slower:'Trager', a_faster:'Sneller',
+ sup_yes:'Spraakherkenning is beschikbaar in deze browser. Bij de eerste start vraagt de browser toegang tot de microfoon.',
+ sup_no:'Deze browser heeft geen spraakherkenning. De modi „volume” en „constante snelheid” werken wel.',
+ diag:'Diagnose — versie {v} · browser: {nav} · spraakherkenning: {sr} · microfoon: {mic} · beveiligde pagina: {sec}', yes:'ja', no:'nee', nav_other:'ingebouwde of andere browser', home_screen:' (beginscherm)',
+ count:'{n} woorden · ongeveer {m} min hardop',
+ st_nosr:'Spraakherkenning bestaat niet in deze browser. Open de pagina in Safari of Chrome, of gebruik „Loopt door als ik spreek”.',
+ st_listen:'Luistert… (spreek)', st_speech:'Spraak gedetecteerd…', st_heard:'Gehoord: „{w}”',
+ st_denied:'Microfoon of dicteren geweigerd (Instellingen > Safari > Microfoon, en Instellingen > Algemeen > Toetsenbord > Dicteren)',
+ st_err:'Herkenningsfout: {e} — tik op het scherm om opnieuw te proberen', st_interrupted:'Luisteren onderbroken — tik op het scherm om verder te gaan',
+ st_nomic:'Microfoon niet beschikbaar', st_noaudio:'Audio niet beschikbaar', st_tapmic:'Tik op het scherm om de microfoon te activeren', st_micdenied:'Microfoon geweigerd of hier niet beschikbaar',
+ st_speak:'Spreek om verder te gaan', st_pause:'Gepauzeerd', st_allow:'Sta de microfoon toe als de browser erom vraagt en tik daarna op ⛶ voor volledig scherm.', st_tapstart:'Tik op het scherm om te beginnen met luisteren',
+ sample:'Hallo en welkom. Dit is een voorbeeldtekst: vervang hem door je eigen script.\n\nIn de modus „Volgt mijn woorden” loopt de tekst mee op het ritme van je stem. Stop je, dan stopt hij ook. Sla je een zin over, dan haalt hij je in zodra hij herkent wat volgt.\n\nVoor het prompterglas vink je „Gespiegelde tekst” aan. Stel de marges zo in dat de tekst binnen het zichtbare deel van het glas blijft, en plaats de leeslijn recht voor de lens.\n\nVeel plezier met filmen!'},
+de:{title:'Teleprompter', txt_aria:'Prompter-Text', settings:'Einstellungen', pv_aria:'Vorschau des Prompter-Bildschirms', pv_note:'Live-Vorschau', go:'Prompter starten',
+ mode:'Bildlauf', mode_words:'Folgt meinen Worten (Spracherkennung)', mode_volume:'Läuft, während ich spreche (Lautstärke)', mode_auto:'Konstante Geschwindigkeit',
+ lang:'Sprache der Stimme', fs:'Textgröße', al:'Ausrichtung', al_left:'Linksbündig', al_center:'Zentriert', al_right:'Rechtsbündig',
+ mg:'Ränder', ms:'Seite der Ränder', ms_both:'Beidseitig', ms_left:'Nur links', ms_right:'Nur rechts', mt:'Rand oben', lh:'Zeilenabstand',
+ rd:'Höhe der Leselinie', sp:'Geschwindigkeit', th:'Mikrofonschwelle', tha:'Automatische Mikrofonschwelle', mir:'Gespiegelter Text (Prompter-Glas)',
+ cdn:'3-Sekunden-Countdown', fsc:'Vollbild beim Start', dbg:'Diagnoseprotokoll anzeigen', cont:'Zuhören (Stimme)', cont_auto:'Automatisch', cont_on:'Durchgehend', cont_off:'Satz für Satz',
+ help_t:'Bedienung beim Lesen',
+ help:'Taste ✕ oben links: zurück zur Bearbeitung. Bildschirm antippen: zeigt die Tasten; erneut antippen: Pause / weiter. Im Modus „Folgt meinen Worten“ ein Wort antippen, um dort fortzufahren.\nMit Spiegelung gelten links und rechts so, wie du sie im Glas liest.\nTastatur oder Fernbedienung: Leertaste = Pause, Pfeil hoch/runter oder Bild auf/ab = zurück/vor, Pfeil links/rechts = Geschwindigkeit, Esc = beenden.',
+ a_close:'Schließen', a_home:'Zurück zum Anfang', a_play:'Pause oder Wiedergabe', a_fs:'Vollbild', a_slower:'Langsamer', a_faster:'Schneller',
+ sup_yes:'Spracherkennung ist in diesem Browser verfügbar. Beim ersten Start fragt der Browser nach dem Mikrofonzugriff.',
+ sup_no:'Dieser Browser bietet keine Spracherkennung. Die Modi „Lautstärke“ und „konstante Geschwindigkeit“ funktionieren weiterhin.',
+ diag:'Diagnose — Version {v} · Browser: {nav} · Spracherkennung: {sr} · Mikrofon: {mic} · sichere Seite: {sec}', yes:'ja', no:'nein', nav_other:'integrierter oder anderer Browser', home_screen:' (Home-Bildschirm)',
+ count:'{n} Wörter · etwa {m} Min. laut gelesen',
+ st_nosr:'Spracherkennung gibt es in diesem Browser nicht. Öffne die Seite in Safari oder Chrome, oder nutze „Läuft, während ich spreche“.',
+ st_listen:'Hört zu… (sprich)', st_speech:'Sprache erkannt…', st_heard:'Gehört: „{w}“',
+ st_denied:'Mikrofon oder Diktat abgelehnt (Einstellungen > Safari > Mikrofon und Einstellungen > Allgemein > Tastatur > Diktierfunktion)',
+ st_err:'Erkennungsfehler: {e} — tippe auf den Bildschirm, um es erneut zu versuchen', st_interrupted:'Zuhören unterbrochen — tippe auf den Bildschirm, um fortzufahren',
+ st_nomic:'Mikrofon nicht verfügbar', st_noaudio:'Audio nicht verfügbar', st_tapmic:'Tippe auf den Bildschirm, um das Mikrofon zu aktivieren', st_micdenied:'Mikrofon abgelehnt oder hier nicht verfügbar',
+ st_speak:'Sprich, um weiterzugehen', st_pause:'Pausiert', st_allow:'Erlaube das Mikrofon, wenn der Browser fragt, und tippe dann auf ⛶ für Vollbild.', st_tapstart:'Tippe auf den Bildschirm, um das Zuhören zu starten',
+ sample:'Hallo und willkommen. Dies ist ein Beispieltext: Ersetze ihn durch dein eigenes Skript.\n\nIm Modus „Folgt meinen Worten“ läuft der Text im Tempo deiner Stimme mit. Wenn du aufhörst, hält er auch an. Wenn du einen Satz überspringst, holt er dich ein, sobald er erkennt, was folgt.\n\nFür das Prompter-Glas aktiviere „Gespiegelter Text“. Stelle die Ränder so ein, dass der Text im sichtbaren Bereich des Glases bleibt, und setze die Leselinie direkt vor das Objektiv.\n\nViel Spaß beim Drehen!'}
+};
+const navLang = (navigator.languages && navigator.languages[0]) || navigator.language || 'en';
+const UI0 = ['fr','en','nl','de'].includes(navLang.slice(0,2).toLowerCase()) ? navLang.slice(0,2).toLowerCase() : 'en';
+const VOICES = ['fr-FR','fr-BE','nl-BE','nl-NL','en-GB','en-US','de-DE','de-CH'];
+const VOICE0 = VOICES.find(v => v.toLowerCase() === navLang.toLowerCase()) || ({fr:'fr-FR', en:'en-GB', nl:'nl-BE', de:'de-DE'})[UI0];
+const t = (k, v) => { let s = (I18N[S.ui] || I18N.en)[k] ?? I18N.en[k] ?? k; if (v) for (const x in v) s = s.split('{' + x + '}').join(v[x]); return s; };
+
+// ---- Réglages enregistrés
 const KEY = 'prompteur-v1';
-const SAMPLE = "Bonjour et bienvenue. Ceci est un texte d'exemple : remplace-le par ton propre script.\n\nEn mode « Suit mes mots », le texte avance au rythme de ta voix. Si tu t'arrêtes, il s'arrête aussi. Si tu sautes une phrase, il te rattrape dès qu'il reconnaît la suite.\n\nPour la vitre du prompteur, coche « Texte en miroir ». Règle les marges pour que le texte reste dans la zone visible de la vitre, et place la ligne de lecture juste devant l'objectif.\n\nBon tournage !";
-const DEF = {txt:SAMPLE, mode:'words', lang:'fr-FR', fs:64, mg:12, lh:1.35, rd:30, sp:100, th:0.2, tha:true, mir:false, al:'left', ms:'both', mt:0, cdn:true, fsc:true, dbg:false, cont:'auto'};
+const DEF = {ui:UI0, txt:I18N[UI0].sample, mode:'words', lang:VOICE0, fs:64, mg:12, lh:1.35, rd:30, sp:100, th:0.2, tha:true, mir:false, al:'left', ms:'both', mt:0, cdn:true, fsc:true, dbg:false, cont:'auto'};
 let S = {...DEF};
 try {
   const saved = JSON.parse(localStorage.getItem(KEY) || '{}');
   Object.assign(S, saved);
   if (saved.ctr === true && !('al' in saved)) S.al = 'center'; // ancienne case « Centrer »
   delete S.ctr;
-  if (!('dbgSet' in saved)) S.dbg = false; // le journal n'est plus affiché par défaut
+  if (!('dbgSet' in saved)) S.dbg = false;
   if (S.th > 5) S.th = 0.2;
+  if (!I18N[S.ui]) S.ui = UI0;
 } catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const hasMic = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
-const VERSION = '1er déc. — v16';
+const VERSION = '1er déc. — v17';
 const IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 let micOK = false;
 try { navigator.permissions.query({name:'microphone'}).then(p => { micOK = p.state === 'granted'; p.onchange = () => { micOK = p.state === 'granted'; }; }).catch(() => {}); } catch (x) {}
-{
+
+// ---- Langue de l'interface
+function applyLang(){
+  document.documentElement.lang = S.ui;
+  document.title = 'SimplePrompter — ' + t('title');
+  for (const el of document.querySelectorAll('[data-i18n]')) el.textContent = t(el.dataset.i18n);
+  for (const el of document.querySelectorAll('[data-i18n-aria]')) { const s = t(el.dataset.i18nAria); el.setAttribute('aria-label', s); el.title = s; }
   const ua = navigator.userAgent;
-  const nav = /CriOS/.test(ua) ? 'Chrome iOS' : /FxiOS/.test(ua) ? 'Firefox iOS' : /EdgiOS/.test(ua) ? 'Edge iOS'
-    : /Safari/.test(ua) && /Version\//.test(ua) ? 'Safari' : 'navigateur intégré ou autre';
-  const solo = window.navigator.standalone ? ' (écran d\'accueil)' : '';
-  document.getElementById('diag').textContent = 'Diagnostic — version ' + VERSION + ' · navigateur : ' + nav + solo
-    + ' · reconnaissance vocale : ' + (SR ? 'oui' : 'non') + ' · micro : ' + (hasMic ? 'oui' : 'non')
-    + ' · page sécurisée : ' + (window.isSecureContext ? 'oui' : 'non');
+  const nav = /CriOS/.test(ua) ? 'Chrome iOS' : /FxiOS/.test(ua) ? 'Firefox iOS' : /EdgiOS/.test(ua) ? 'Edge iOS' : /SamsungBrowser/.test(ua) ? 'Samsung Internet'
+    : /Chrome\//.test(ua) ? 'Chrome' : /Safari/.test(ua) && /Version\//.test(ua) ? 'Safari' : t('nav_other');
+  $('diag').textContent = t('diag', {v:VERSION, nav:nav + (navigator.standalone ? t('home_screen') : ''), sr:t(SR ? 'yes' : 'no'), mic:t(hasMic ? 'yes' : 'no'), sec:t(window.isSecureContext ? 'yes' : 'no')});
+  $('sup').textContent = t(SR ? 'sup_yes' : 'sup_no');
+  count();
 }
-$('sup').textContent = SR ? "La reconnaissance vocale est disponible dans ce navigateur. Au premier lancement, Safari demandera l'accès au micro."
-  : "Ce navigateur ne propose pas la reconnaissance vocale. Les modes « volume » et « vitesse constante » restent disponibles.";
+$('ui').addEventListener('change', e => {
+  const isSample = Object.values(I18N).some(L => L.sample.trim() === S.txt.trim());
+  S.ui = e.target.value;
+  if (isSample) { S.txt = I18N[S.ui].sample; $('txt').value = S.txt; preview(); }
+  save(); applyLang();
+});
 
 // ---- Réglages
-const ranges = {fs:v=>v+' px', mg:v=>v+' %', mt:v=>v+' %', th:v=>(+v).toFixed(2), lh:v=>(+v).toFixed(2), rd:v=>v+' %', sp:v=>v+' px/s', th:v=>v};
+const ranges = {fs:v=>v+' px', mg:v=>v+' %', mt:v=>v+' %', lh:v=>(+v).toFixed(2), rd:v=>v+' %', sp:v=>v+' px/s', th:v=>(+v).toFixed(2)};
+function setSeg(id, v){ for (const b of $(id).querySelectorAll('button')) b.setAttribute('aria-checked', b.dataset.v === v ? 'true' : 'false'); }
 function syncUI(){
-  $('txt').value = S.txt; $('mode').value = S.mode; $('lang').value = S.lang;
+  $('ui').value = S.ui; $('txt').value = S.txt; $('mode').value = S.mode; $('lang').value = S.lang;
   for (const k in ranges){ $(k).value = S[k]; $(k+'O').textContent = ranges[k](S[k]); }
-  $('tha').checked = S.tha; $('mir').checked = S.mir; $('cdn').checked = S.cdn; $('fsc').checked = S.fsc; $('dbg_').checked = S.dbg; $('cont').value = S.cont; $('al').value = S.al; $('ms').value = S.ms;
-  showRows(); count();
+  $('tha').checked = S.tha; $('mir').checked = S.mir; $('cdn').checked = S.cdn; $('fsc').checked = S.fsc; $('dbg_').checked = S.dbg; $('cont').value = S.cont;
+  setSeg('al', S.al); setSeg('ms', S.ms);
+  showRows();
 }
 function showRows(){
   $('langRow').hidden = S.mode !== 'words';
@@ -184,35 +303,41 @@ function showRows(){
 }
 function count(){
   const n = (S.txt.match(/\S+/g) || []).length;
-  $('cnt').textContent = n + ' mots · environ ' + Math.max(1, Math.round(n/140)) + ' min à voix haute';
+  $('cnt').textContent = t('count', {n, m:Math.max(1, Math.round(n/140))});
 }
+const changed = () => { save(); preview(); if (on) layout(); };
 $('txt').addEventListener('input', e => { S.txt = e.target.value; count(); save(); clearTimeout(pvT); pvT = setTimeout(preview, 250); });
 $('mode').addEventListener('change', e => { S.mode = e.target.value; showRows(); save(); });
 $('lang').addEventListener('change', e => { S.lang = e.target.value; save(); });
-for (const k in ranges) $(k).addEventListener('input', e => { S[k] = +e.target.value; $(k+'O').textContent = ranges[k](S[k]); save(); preview(); if (on) layout(); });
+for (const k in ranges) $(k).addEventListener('input', e => { S[k] = +e.target.value; $(k+'O').textContent = ranges[k](S[k]); changed(); });
 $('dbg_').addEventListener('change', e => { S.dbg = e.target.checked; S.dbgSet = true; save(); });
-for (const k of ['al','ms','cont']) $(k).addEventListener('change', e => { S[k] = e.target.value; save(); preview(); if (on) layout(); });
+$('cont').addEventListener('change', e => { S.cont = e.target.value; save(); });
+for (const id of ['al','ms']) $(id).addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  S[id] = b.dataset.v; setSeg(id, S[id]); changed();
+});
 $('tha').addEventListener('change', e => { S.tha = e.target.checked; save(); showRows(); });
-for (const k of ['mir','cdn','fsc']) $(k).addEventListener('change', e => { S[k] = e.target.checked; save(); preview(); if (on) layout(); });
+for (const k of ['mir','cdn','fsc']) $(k).addEventListener('change', e => { S[k] = e.target.checked; changed(); });
+
 // ---- Aperçu : l'écran du prompteur en miniature, à l'échelle
 let pvT = 0;
 function preview(){
-  const pv = $('pv'), pvs = $('pvs'), t = $('pvt');
+  const pv = $('pv'), pvs = $('pvs'), tt = $('pvt');
   const W0 = window.innerWidth, H0 = window.innerHeight;
   pv.style.aspectRatio = W0 + ' / ' + H0;
   pv.style.width = Math.min($('pvw').clientWidth, H0 * 0.4 * W0 / H0) + 'px'; // au plus 40 % de la hauteur de l'écran
   const k = pv.clientWidth / W0;
   pvs.classList.toggle('mir', S.mir);
   pvs.style.top = S.mt + '%';
-  t.style.fontSize = (S.fs * k) + 'px'; t.style.lineHeight = S.lh; t.style.textAlign = S.al;
-  t.style.paddingLeft = S.ms !== 'right' ? S.mg + '%' : '0';
-  t.style.paddingRight = S.ms !== 'left' ? S.mg + '%' : '0';
-  t.textContent = '';
+  tt.style.fontSize = (S.fs * k) + 'px'; tt.style.lineHeight = S.lh; tt.style.textAlign = S.al;
+  tt.style.paddingLeft = S.ms !== 'right' ? S.mg + '%' : '0';
+  tt.style.paddingRight = S.ms !== 'left' ? S.mg + '%' : '0';
+  tt.textContent = '';
   let n = 0;
   for (const para of S.txt.split(/\n+/)) {
     if (!para.trim() || n > 120) continue;
     const words = para.trim().split(/\s+/).slice(0, 120 - n); n += words.length;
-    const p = document.createElement('p'); p.textContent = words.join(' '); t.append(p);
+    const p = document.createElement('p'); p.textContent = words.join(' '); tt.append(p);
   }
   $('pvm').style.top = (pvs.offsetTop + pvs.clientHeight * S.rd / 100) + 'px';
 }
@@ -312,44 +437,40 @@ function log(m){
 }
 // iPad : la reconnaissance doit démarrer pendant un toucher de l'utilisateur.
 function startWords(){
-  if (!SR) { pause(); status('La reconnaissance vocale n\'existe pas dans ce navigateur. Ouvre la page dans Safari, ou utilise « Avance quand je parle ».'); return; }
+  if (!SR) { pause(); say(t('st_nosr'), true); return; }
   stopMic(); // le micro ne peut pas servir à deux choses à la fois sur iPad
   if (!rec){
-    // Sur iPad, le mode « continu » de Safari ne renvoie souvent aucun résultat :
-    // on écoute phrase par phrase et on relance l'écoute à chaque fin.
-    rec = new SR(); rec.continuous = !IOS; rec.interimResults = true;
-    rec.onstart = () => { micOK = true; status('À l\'écoute… (parle)'); };
-    rec.onspeechstart = () => status('Parole détectée…');
-    // Journal des événements de Safari, affiché en haut à droite pour le diagnostic
+    rec = new SR(); rec.interimResults = true;
+    rec.onstart = () => { micOK = true; say(t('st_listen')); };
+    rec.onspeechstart = () => say(t('st_speech'));
+    // Journal des événements, affiché en haut à droite pour le diagnostic
     for (const ev of ['start','audiostart','soundstart','speechstart','speechend','soundend','audioend','end','nomatch'])
       rec.addEventListener(ev, () => log(ev));
     rec.addEventListener('result', e => log('result: ' + (e.results[e.results.length-1][0].transcript || '').slice(-30)));
     rec.addEventListener('error', e => log('error: ' + e.error));
     rec.onresult = e => {
-      let t = '';
-      for (let r = Math.max(0, e.results.length - 3); r < e.results.length; r++) t += ' ' + e.results[r][0].transcript;
-      const raw = t.trim().split(/\s+/);
-      status('Entendu : « ' + raw.slice(-4).join(' ') + ' »');
+      let tr = '';
+      for (let r = Math.max(0, e.results.length - 3); r < e.results.length; r++) tr += ' ' + e.results[r][0].transcript;
+      say(t('st_heard', {w:tr.trim().split(/\s+/).slice(-4).join(' ')}));
       if (!armed) return;
-      const spoken = t.split(/[\s'’]+/).map(norm).filter(Boolean).slice(-8);
+      const spoken = tr.split(/[\s'’]+/).map(norm).filter(Boolean).slice(-8);
       if (spoken.length) match(spoken);
     };
     rec.onerror = e => {
       if (e.error === 'no-speech' || e.error === 'aborted') return;
       listening = false; pause();
-      status(e.error === 'not-allowed' || e.error === 'service-not-allowed'
-        ? 'Micro ou dictée refusés (Réglages > Safari > Micro, et Réglages > Général > Clavier > Dictée)'
-        : 'Erreur de reconnaissance : ' + e.error + ' — touche l\'écran pour réessayer');
+      say(e.error === 'not-allowed' || e.error === 'service-not-allowed' ? t('st_denied') : t('st_err', {e:e.error}), true);
     };
     rec.onend = () => {
       if (!listening) return;
       try { rec.start(); }
-      catch (x) { listening = false; pause(); status('Écoute interrompue — touche l\'écran pour reprendre'); }
+      catch (x) { listening = false; pause(); say(t('st_interrupted'), true); }
     };
   }
+  // Sur iPad, le mode « continu » renvoie souvent rien : on écoute phrase par phrase et on relance à chaque fin.
   rec.continuous = S.cont === 'on' ? true : S.cont === 'off' ? false : !IOS;
   rec.lang = S.lang; listening = true; logs = []; t0 = 0;
-  log('démarrage · ' + S.lang + ' · ' + (rec.continuous ? 'continue' : 'phrase par phrase'));
+  log('start · ' + S.lang + ' · ' + (rec.continuous ? 'continuous' : 'phrase'));
   try { rec.start(); } catch (x) {}
 }
 function stopWords(){ listening = false; if (rec) try { rec.stop(); } catch (x) {} }
@@ -360,32 +481,32 @@ const thr = () => S.tha ? Math.max(0.03, floor * 2.5) : S.th;
 function wakeAudio(){ // à appeler pendant un toucher : iPad bloque l'audio sinon
   const C = window.AudioContext || window.webkitAudioContext;
   if (!ac && C) ac = new C();
-  if (ac && ac.state !== 'running') ac.resume().then(() => log('audio : ' + ac.state)).catch(e => log('audio refusé : ' + e.name));
+  if (ac && ac.state !== 'running') ac.resume().then(() => log('audio: ' + ac.state)).catch(e => log('audio refused: ' + e.name));
 }
 async function startMic(){
   if (an) return true;
-  if (!hasMic) { status('Micro indisponible'); return false; }
+  if (!hasMic) { say(t('st_nomic'), true); return false; }
   wakeAudio();
-  if (!ac) { status('Audio indisponible'); return false; }
+  if (!ac) { say(t('st_noaudio'), true); return false; }
   try {
-    // Sans traitement de la voix (annulation d'écho, etc.) : sur certains iPad, ce traitement ne renvoie que du silence.
-    try { stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false, noiseSuppression:false, autoGainControl:false}}); log('micro brut (sans traitement)'); }
-    catch (x) { stream = await navigator.mediaDevices.getUserMedia({audio:true}); log('micro standard'); }
+    // Sans traitement de la voix (annulation d'écho…) : sur certains iPad, ce traitement ne renvoie que du silence.
+    try { stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false, noiseSuppression:false, autoGainControl:false}}); log('mic: raw'); }
+    catch (x) { stream = await navigator.mediaDevices.getUserMedia({audio:true}); log('mic: standard'); }
     micOK = true;
     if (ac.state !== 'running') await ac.resume().catch(() => {});
     an = ac.createAnalyser(); an.fftSize = 1024; buf = new Float32Array(an.fftSize);
     ac.createMediaStreamSource(stream).connect(an);
-    // Safari ne fait circuler le son que si la chaîne aboutit aux haut-parleurs : on y branche un volume à zéro.
+    // Safari ne fait circuler le son que si la chaîne aboutit à la sortie : volume à zéro.
     const mute = ac.createGain(); mute.gain.value = 0;
     an.connect(mute); mute.connect(ac.destination);
-    ac.onstatechange = () => log('audio : ' + ac.state);
-    log('micro ouvert · audio : ' + ac.state);
-    if (ac.state !== 'running') status('Touche l\'écran pour activer le micro');
+    ac.onstatechange = () => log('audio: ' + ac.state);
+    log('mic open · audio: ' + ac.state);
+    if (ac.state !== 'running') say(t('st_tapmic'), true);
     return true;
-  } catch (x) { status('Micro refusé ou indisponible ici'); return false; }
+  } catch (x) { say(t('st_micdenied'), true); return false; }
 }
 function stopMic(){
-  if (stream) stream.getTracks().forEach(t => t.stop());
+  if (stream) stream.getTracks().forEach(k => k.stop());
   stream = null; an = null; level = 0; floor = 0;
   if (ac) { ac.close().catch(() => {}); ac = null; }
 }
@@ -400,8 +521,9 @@ function readLevel(){
 }
 
 // ---- Lecture
-let on = false, playing = false, last = 0, lock = null, hudT = 0, y = 0, dbgT = 0, lastVoice = -1e9;
-const status = t => { $('st').textContent = t; };
+let on = false, playing = false, last = 0, lock = null, hudT = 0, y = 0, dbgT = 0, lastVoice = -1e9, sticky = false;
+// sticky : un message d'erreur reste affiché au lieu d'être remplacé par « En pause »
+const say = (msg, keep = false) => { $('st').textContent = msg; sticky = keep; };
 function hud(show){
   $('hud').classList.toggle('off', !show);
   clearTimeout(hudT);
@@ -411,26 +533,23 @@ function play(){ // appelé directement par un toucher : rien d'attendu avant de
   if (playing) return;
   playing = true; hud(true);
   if (S.mode === 'words') { if (!listening) startWords(); }
-  else if (S.mode === 'volume') {
-    status('Parle pour avancer');
-    startMic().then(ok => { if (!ok) pause(); });
-  }
-  else status(S.sp + ' px/s');
+  else if (S.mode === 'volume') { say(t('st_speak')); startMic().then(ok => { if (!ok) pause(); }); }
+  else say(S.sp + ' px/s');
 }
 function pause(){
-  playing = false; stopWords(); if (!$('st').textContent.startsWith('Erreur') && !$('st').textContent.startsWith('Micro')) status('En pause'); hud(true);
+  playing = false; stopWords(); if (!sticky) say(t('st_pause')); hud(true);
 }
 const toggle = () => playing ? pause() : play();
 
 async function launch(){
   if (!S.txt.trim()) { $('txt').focus(); return; }
   build(); $('pr').hidden = false; on = true; pos = 0;
-  layout(); $('sc').scrollTop = 0; y = 0; setPos(0); status('');
+  layout(); $('sc').scrollTop = 0; y = 0; setPos(0); say('');
   $('vm').hidden = S.mode !== 'volume';
-  // Le plein écran cache la demande d'accès au micro de Safari : on ne l'active que si l'accès est déjà accordé.
+  // Le plein écran cache la demande d'accès au micro : on ne l'active que si l'accès est déjà accordé.
   const needsMic = S.mode !== 'auto';
   if (S.fsc && (!needsMic || micOK)) fullscreen(true);
-  else if (S.fsc) setTimeout(() => { if (on && !micOK && !document.fullscreenElement) status('Autorise le micro si Safari le demande, puis touche ⛶ pour le plein écran.'); }, 1500);
+  else if (S.fsc) setTimeout(() => { if (on && !micOK && !document.fullscreenElement) say(t('st_allow')); }, 1500);
   // Démarrer le micro tout de suite, pendant le toucher sur « Lancer »
   if (S.mode === 'words') { armed = !S.cdn; startWords(); }
   else if (S.mode === 'volume') startMic();
@@ -440,7 +559,7 @@ async function launch(){
     $('cd').textContent = '';
   }
   armed = true;
-  if (S.mode === 'words' && !listening) { status('Touche l\'écran pour démarrer l\'écoute'); hud(true); return; }
+  if (S.mode === 'words' && !listening) { if (!sticky) say(t('st_tapstart')); hud(true); return; }
   play();
 }
 function fullscreen(want){
@@ -454,7 +573,7 @@ function fullscreen(want){
   } catch (x) {}
 }
 function quit(){
-  pause(); stopMic(); on = false; $('pr').hidden = true;
+  pause(); stopMic(); on = false; $('pr').hidden = true; sticky = false;
   fullscreen(false);
   try { if (lock) lock.release(); } catch (x) {}
 }
@@ -465,30 +584,30 @@ function nudge(dir){
 function speed(d){
   S.sp = Math.max(10, Math.min(250, S.sp + d)); save();
   $('sp').value = S.sp; $('spO').textContent = ranges.sp(S.sp);
-  if (S.mode !== 'words') status(S.sp + ' px/s');
+  if (S.mode !== 'words') say(S.sp + ' px/s');
 }
 
-function tick(t){
-  const dt = last ? Math.min(0.1, (t - last)/1000) : 0; last = t;
+function tick(tm){
+  const dt = last ? Math.min(0.1, (tm - last)/1000) : 0; last = tm;
   const lv = readLevel();
   $('lv').style.width = Math.min(100, lv/thr()*50) + '%';
   if (on && S.mode === 'volume') {
     const v = $('vmi'); v.style.width = Math.min(100, lv/thr()*50) + '%'; v.classList.toggle('lo', lv <= thr());
-    if (S.dbg && t - dbgT > 250) {
-      dbgT = t; const d = $('dbg'); d.hidden = false;
-      d.textContent = 'audio : ' + (ac ? ac.state : 'aucun') + ' · micro : ' + (stream ? stream.getAudioTracks().map(k => k.readyState + (k.muted ? ' (muet)' : '')).join(',') : 'fermé')
-        + '\nniveau : ' + lv.toFixed(2) + ' · bruit de fond : ' + floor.toFixed(2) + ' · seuil : ' + thr().toFixed(2) + (S.tha ? ' (auto)' : '') + '\n' + logs.join('\n');
+    if (S.dbg && tm - dbgT > 250) {
+      dbgT = tm; const d = $('dbg'); d.hidden = false;
+      d.textContent = 'audio: ' + (ac ? ac.state : '—') + ' · mic: ' + (stream ? stream.getAudioTracks().map(k => k.readyState + (k.muted ? ' (muted)' : '')).join(',') : '—')
+        + '\nlevel: ' + lv.toFixed(2) + ' · noise: ' + floor.toFixed(2) + ' · threshold: ' + thr().toFixed(2) + (S.tha ? ' (auto)' : '') + '\n' + logs.join('\n');
     }
   }
   if (on){
     // Safari iPad arrondit scrollTop au pixel : à 120 Hz, un petit pas par image était perdu.
-    // On garde donc la position exacte dans y, et on la resynchronise si l'utilisateur fait défiler au doigt.
+    // On garde donc la position exacte dans y, resynchronisée si l'utilisateur fait défiler au doigt.
     const sc = $('sc');
     if (Math.abs(sc.scrollTop - y) > 3) y = sc.scrollTop;
     if (S.mode === 'words') y += (target - y) * Math.min(1, dt*6);
     // en mode volume, on continue 0,4 s après la voix pour ne pas s'arrêter entre deux mots
-    if (lv > thr()) lastVoice = t;
-    if (S.mode !== 'words' && playing && (S.mode === 'auto' || t - lastVoice < 400)) y += S.sp * dt;
+    if (lv > thr()) lastVoice = tm;
+    if (S.mode !== 'words' && playing && (S.mode === 'auto' || tm - lastVoice < 400)) y += S.sp * dt;
     sc.scrollTop = y;
   }
   requestAnimationFrame(tick);
@@ -526,6 +645,7 @@ document.addEventListener('visibilitychange', async () => {
   if (on && document.visibilityState === 'visible') { try { lock = await navigator.wakeLock.request('screen'); } catch (x) {} }
 });
 syncUI();
+applyLang();
 preview();
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(preview);
 }
