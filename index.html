@@ -68,6 +68,7 @@ details{font-size:14px;color:var(--mute)}summary{cursor:pointer;min-height:32px}
 #hud{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:8px;border-radius:16px;background:rgba(30,30,34,.85);transition:opacity .4s;max-width:calc(100vw - 24px)}
 #hud button{background:#2a2a30;border-color:#3a3a42;color:#fff;min-width:48px}
 #hud.off{opacity:0;pointer-events:none}
+#hud #bp{background:var(--red);border-color:var(--red);min-width:64px;font-size:22px}
 #st{align-self:center;font-size:15px;color:#fff;padding:0 6px;max-width:min(560px,70vw);line-height:1.3}
 #qx{position:absolute;top:8px;left:8px;z-index:2;min-width:44px;padding:0;background:transparent;border:1px solid rgba(255,255,255,.18);color:#fff;opacity:.35;font-size:18px}
 #qx:active,#qx:focus-visible{opacity:1}
@@ -150,7 +151,7 @@ details{font-size:14px;color:var(--mute)}summary{cursor:pointer;min-height:32px}
   <div id="hud">
     <button id="bx" data-i18n-aria="a_close">✕</button>
     <button id="bh" data-i18n-aria="a_home">⏮</button>
-    <button id="bp" data-i18n-aria="a_play">⏯</button>
+    <button id="bp" data-i18n-aria="a_play">▶&#xFE0E;</button>
     <button id="bfs" data-i18n-aria="a_fs">⛶</button>
     <button id="bm" data-i18n-aria="a_slower">−</button>
     <button id="bpl" data-i18n-aria="a_faster">+</button>
@@ -172,7 +173,7 @@ fr:{title:'Prompteur', txt_aria:'Texte du prompteur', settings:'Réglages', pv_a
  cdn:'Compte à rebours de 3 secondes', fsc:'Plein écran au lancement', dbg:'Afficher le journal de diagnostic', cont:'Écoute (voix)', cont_auto:'Automatique', cont_on:'Continue', cont_off:'Phrase par phrase',
  help_t:'Commandes pendant la lecture',
  help:"Bouton ✕ en haut à gauche : retour à l'édition. Toucher l'écran : affiche les boutons ; toucher encore : pause / reprise. En mode « Suit mes mots », toucher un mot repart de ce mot.\nAvec le miroir, gauche et droite s'entendent tels que tu les lis dans la vitre.\nClavier ou télécommande : Espace = pause, flèches haut/bas ou Page préc./suiv. = reculer/avancer, flèches gauche/droite = vitesse, Échap = quitter.",
- a_close:'Fermer', a_home:'Revenir au début', a_play:'Pause ou lecture', a_fs:'Plein écran', a_slower:'Moins vite', a_faster:'Plus vite',
+ a_close:'Fermer', a_home:'Revenir au début', a_play:'Pause ou lecture', a_pause:'Pause', a_resume:'Lecture', a_fs:'Plein écran', a_slower:'Moins vite', a_faster:'Plus vite',
  sup_yes:"La reconnaissance vocale est disponible dans ce navigateur. Au premier lancement, le navigateur demandera l'accès au micro.",
  sup_no:'Ce navigateur ne propose pas la reconnaissance vocale. Les modes « volume » et « vitesse constante » restent disponibles.',
  diag:'Diagnostic — version {v} · navigateur : {nav} · reconnaissance vocale : {sr} · micro : {mic} · page sécurisée : {sec}', yes:'oui', no:'non', nav_other:'navigateur intégré ou autre', home_screen:" (écran d'accueil)",
@@ -192,7 +193,7 @@ en:{title:'Prompter', txt_aria:'Prompter text', settings:'Settings', pv_aria:'Pr
  cdn:'3-second countdown', fsc:'Full screen on start', dbg:'Show diagnostic log', cont:'Listening (voice)', cont_auto:'Automatic', cont_on:'Continuous', cont_off:'Phrase by phrase',
  help_t:'Controls while reading',
  help:'✕ button at top left: back to editing. Tap the screen: shows the buttons; tap again: pause / resume. In “Follows my words” mode, tap a word to restart from it.\nWith mirroring on, left and right mean as you read them in the glass.\nKeyboard or remote: Space = pause, up/down arrows or Page Up/Down = back/forward, left/right arrows = speed, Esc = exit.',
- a_close:'Close', a_home:'Back to start', a_play:'Pause or play', a_fs:'Full screen', a_slower:'Slower', a_faster:'Faster',
+ a_close:'Close', a_home:'Back to start', a_play:'Pause or play', a_pause:'Pause', a_resume:'Play', a_fs:'Full screen', a_slower:'Slower', a_faster:'Faster',
  sup_yes:'Speech recognition is available in this browser. On first start, the browser will ask for microphone access.',
  sup_no:'This browser has no speech recognition. The “volume” and “constant speed” modes still work.',
  diag:'Diagnostics — version {v} · browser: {nav} · speech recognition: {sr} · microphone: {mic} · secure page: {sec}', yes:'yes', no:'no', nav_other:'in-app or other browser', home_screen:' (home screen)',
@@ -212,7 +213,7 @@ nl:{title:'Prompter', txt_aria:'Prompttekst', settings:'Instellingen', pv_aria:'
  cdn:'Aftelling van 3 seconden', fsc:'Volledig scherm bij start', dbg:'Diagnoselogboek tonen', cont:'Luisteren (stem)', cont_auto:'Automatisch', cont_on:'Doorlopend', cont_off:'Zin per zin',
  help_t:'Bediening tijdens het lezen',
  help:'Knop ✕ linksboven: terug naar bewerken. Tik op het scherm: toont de knoppen; tik opnieuw: pauze / verder. In de modus „Volgt mijn woorden” tik je op een woord om vanaf daar verder te gaan.\nMet spiegeling betekenen links en rechts zoals je ze in het glas leest.\nToetsenbord of afstandsbediening: spatie = pauze, pijl omhoog/omlaag of Page Up/Down = terug/vooruit, pijl links/rechts = snelheid, Esc = afsluiten.',
- a_close:'Sluiten', a_home:'Terug naar het begin', a_play:'Pauze of afspelen', a_fs:'Volledig scherm', a_slower:'Trager', a_faster:'Sneller',
+ a_close:'Sluiten', a_home:'Terug naar het begin', a_play:'Pauze of afspelen', a_pause:'Pauze', a_resume:'Afspelen', a_fs:'Volledig scherm', a_slower:'Trager', a_faster:'Sneller',
  sup_yes:'Spraakherkenning is beschikbaar in deze browser. Bij de eerste start vraagt de browser toegang tot de microfoon.',
  sup_no:'Deze browser heeft geen spraakherkenning. De modi „volume” en „constante snelheid” werken wel.',
  diag:'Diagnose — versie {v} · browser: {nav} · spraakherkenning: {sr} · microfoon: {mic} · beveiligde pagina: {sec}', yes:'ja', no:'nee', nav_other:'ingebouwde of andere browser', home_screen:' (beginscherm)',
@@ -232,7 +233,7 @@ de:{title:'Teleprompter', txt_aria:'Prompter-Text', settings:'Einstellungen', pv
  cdn:'3-Sekunden-Countdown', fsc:'Vollbild beim Start', dbg:'Diagnoseprotokoll anzeigen', cont:'Zuhören (Stimme)', cont_auto:'Automatisch', cont_on:'Durchgehend', cont_off:'Satz für Satz',
  help_t:'Bedienung beim Lesen',
  help:'Taste ✕ oben links: zurück zur Bearbeitung. Bildschirm antippen: zeigt die Tasten; erneut antippen: Pause / weiter. Im Modus „Folgt meinen Worten“ ein Wort antippen, um dort fortzufahren.\nMit Spiegelung gelten links und rechts so, wie du sie im Glas liest.\nTastatur oder Fernbedienung: Leertaste = Pause, Pfeil hoch/runter oder Bild auf/ab = zurück/vor, Pfeil links/rechts = Geschwindigkeit, Esc = beenden.',
- a_close:'Schließen', a_home:'Zurück zum Anfang', a_play:'Pause oder Wiedergabe', a_fs:'Vollbild', a_slower:'Langsamer', a_faster:'Schneller',
+ a_close:'Schließen', a_home:'Zurück zum Anfang', a_play:'Pause oder Wiedergabe', a_pause:'Pause', a_resume:'Wiedergabe', a_fs:'Vollbild', a_slower:'Langsamer', a_faster:'Schneller',
  sup_yes:'Spracherkennung ist in diesem Browser verfügbar. Beim ersten Start fragt der Browser nach dem Mikrofonzugriff.',
  sup_no:'Dieser Browser bietet keine Spracherkennung. Die Modi „Lautstärke“ und „konstante Geschwindigkeit“ funktionieren weiterhin.',
  diag:'Diagnose — Version {v} · Browser: {nav} · Spracherkennung: {sr} · Mikrofon: {mic} · sichere Seite: {sec}', yes:'ja', no:'nein', nav_other:'integrierter oder anderer Browser', home_screen:' (Home-Bildschirm)',
@@ -268,7 +269,7 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch
 
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const hasMic = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
-const VERSION = '1er déc. — v19';
+const VERSION = '1er déc. — v20';
 const IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 let micOK = false;
 try { navigator.permissions.query({name:'microphone'}).then(p => { micOK = p.state === 'granted'; p.onchange = () => { micOK = p.state === 'granted'; }; }).catch(() => {}); } catch (x) {}
@@ -563,15 +564,17 @@ function hud(show){
   clearTimeout(hudT);
   if (show && playing) hudT = setTimeout(() => $('hud').classList.add('off'), 2500);
 }
+// Bouton lecture/pause : ⏸ pendant la lecture, ▶ en pause
+function bpIcon(){ const b = $('bp'); b.textContent = playing ? '⏸\uFE0E' : '▶\uFE0E'; const l = t(playing ? 'a_pause' : 'a_resume'); b.setAttribute('aria-label', l); b.title = l; }
 function play(){ // appelé directement par un toucher : rien d'attendu avant de démarrer le micro
   if (playing) return;
-  playing = true; hud(true);
+  playing = true; bpIcon(); hud(true);
   if (S.mode === 'words') { if (!listening) startWords(); }
   else if (S.mode === 'volume') { say(t('st_speak')); startMic().then(ok => { if (!ok) pause(); }); }
   else say(S.sp + ' px/s');
 }
 function pause(){
-  playing = false; stopWords(); if (!sticky) say(t('st_pause')); hud(true);
+  playing = false; bpIcon(); stopWords(); if (!sticky) say(t('st_pause')); hud(true);
 }
 const toggle = () => playing ? pause() : play();
 
