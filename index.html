@@ -74,6 +74,13 @@ details{font-size:14px;color:var(--mute)}summary{cursor:pointer;min-height:32px}
 #vm{position:absolute;top:22px;left:50%;transform:translateX(-50%);width:160px;height:8px;border-radius:4px;background:#333;overflow:hidden;pointer-events:none}#vm i{display:block;height:100%;width:0;background:#4c4}#vm i.lo{background:#666}
 #dbg{position:absolute;top:12px;right:12px;max-width:46vw;font:13px/1.35 ui-monospace,Menlo,monospace;color:#9f9;background:rgba(0,0,0,.6);padding:6px 8px;border-radius:8px;pointer-events:none;white-space:pre-wrap}
 #cd{position:absolute;inset:0;display:grid;place-items:center;font-size:30vh;font-weight:700;pointer-events:none}
+/* Repère plein écran pendant le réglage de la ligne de lecture */
+#guide{position:fixed;top:0;left:0;right:0;height:100vh;height:100lvh;background:rgba(0,0,0,.9);z-index:20;pointer-events:none}
+#gTop{position:absolute;left:0;right:0;top:0;background:repeating-linear-gradient(45deg,#1b1b1f 0 12px,#2a2a30 12px 24px)}
+#gLine{position:absolute;left:0;right:0;height:0;border-top:2px solid var(--red)}
+#gLine:before,#gLine:after{content:"";position:absolute;top:-15px;border:14px solid transparent}
+#gLine:before{left:0;border-left:20px solid var(--red)}#gLine:after{right:0;border-right:20px solid var(--red)}
+#gLab{position:absolute;left:50%;transform:translate(-50%,-130%);color:#fff;font-size:20px;font-weight:700;white-space:nowrap}
 @media (prefers-reduced-motion:reduce){.w,#hud{transition:none}}
 </style>
 </head>
@@ -132,6 +139,7 @@ details{font-size:14px;color:var(--mute)}summary{cursor:pointer;min-height:32px}
   </section>
 </main>
 
+<div id="guide" hidden><div id="gTop"></div><div id="gLine"><span id="gLab"></span></div></div>
 <div id="pr" hidden>
   <div id="sc"><div id="tx"></div></div>
   <div id="mk"></div>
@@ -260,7 +268,7 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch
 
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const hasMic = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
-const VERSION = '1er déc. — v18';
+const VERSION = '1er déc. — v19';
 const IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 let micOK = false;
 try { navigator.permissions.query({name:'microphone'}).then(p => { micOK = p.state === 'granted'; p.onchange = () => { micOK = p.state === 'granted'; }; }).catch(() => {}); } catch (x) {}
@@ -318,6 +326,25 @@ for (const id of ['al','ms']) $(id).addEventListener('click', e => {
 });
 $('tha').addEventListener('change', e => { S.tha = e.target.checked; save(); showRows(); });
 for (const k of ['mir','cdn','fsc']) $(k).addEventListener('change', e => { S[k] = e.target.checked; changed(); });
+
+// ---- Repère plein écran : pendant qu'on règle la ligne de lecture ou la marge du haut,
+// on montre sur tout l'écran l'endroit exact où elle sera, pour l'aligner avec l'objectif.
+let guideOn = false, guideT = 0;
+function guide(show){
+  const g = $('guide');
+  if (!show) { g.hidden = true; return; }
+  g.hidden = false;
+  const H = g.clientHeight, top = H * S.mt / 100;
+  $('gTop').style.height = top + 'px';
+  $('gLine').style.top = (top + (H - top) * S.rd / 100) + 'px';
+  $('gLab').textContent = t('rd') + ' · ' + S.rd + ' %';
+}
+for (const id of ['rd','mt']) {
+  const el = $(id);
+  el.addEventListener('pointerdown', () => { guideOn = true; clearTimeout(guideT); guide(true); });
+  el.addEventListener('input', () => { guide(true); clearTimeout(guideT); if (!guideOn) guideT = setTimeout(() => guide(false), 900); });
+  for (const ev of ['pointerup','pointercancel','change','blur']) el.addEventListener(ev, () => { guideOn = false; clearTimeout(guideT); guideT = setTimeout(() => guide(false), 400); });
+}
 
 // ---- Aperçu : l'écran du prompteur en miniature, à l'échelle
 let pvT = 0;
